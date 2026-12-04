@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import Sidebar from '../components/Sidebar';
 import Navbar from '../components/Navbar';
-import { getVolunteerProfile, updateVolunteerProfile } from '../services/api';
+import { getStoredUser, getVolunteerProfile, updateVolunteerProfile } from '../services/api';
 import { languages } from '../constants/languages';
 import './ProfilePage.css';
 import './ManagerNote.css';
@@ -24,6 +24,12 @@ export default function ProfilePage() {
   const [noteDraft, setNoteDraft] = useState('');
   const [noteSaving, setNoteSaving] = useState(false);
   const [noteError, setNoteError] = useState('');
+  const [editingStk, setEditingStk] = useState(false);
+  const [stkMemberDraft, setStkMemberDraft] = useState(false);
+  const [stkTitleDraft, setStkTitleDraft] = useState('');
+  const [stkSaving, setStkSaving] = useState(false);
+  const [stkError, setStkError] = useState('');
+  const isAdmin = String(getStoredUser()?.role || '').toUpperCase() === 'ADMIN';
 
   useEffect(() => {
     if (!volunteerId) {
@@ -34,6 +40,7 @@ export default function ProfilePage() {
       .then(data => {
         setProfile(data);
         setNoteDraft(data.managerNote || '');
+        setStkTitleDraft(data.stkTitle || '');
       })
       .catch(() => setError('Gönüllü profili yüklenemedi.'));
   }, [volunteerId]);
@@ -76,17 +83,72 @@ export default function ProfilePage() {
       setLanguageSaving(false);
     }
   };
-    const persistStkMembership = async value => {
+  const openStkEditor = () => {
+    if (!isAdmin) return;
+    setStkMemberDraft(profile.isStkMember === true);
+    setStkTitleDraft(profile.isStkMember === true ? (profile.stkTitle || '') : '');
+    setStkError('');
+    setEditingStk(true);
+  };
+
+  const closeStkEditor = () => {
+    setStkMemberDraft(profile.isStkMember === true);
+    setStkTitleDraft(profile.stkTitle || '');
+    setStkError('');
+    setEditingStk(false);
+  };
+
+  const persistStkInfo = async () => {
+    if (!isAdmin || stkSaving) return;
+
+    const nextMember = stkMemberDraft === true;
+    const nextTitle = nextMember ? (stkTitleDraft.trim() || null) : null;
+    const savedTitle = String(profile.stkTitle || '').trim();
+
+    if (savedTitle && !nextTitle) {
+      const removingMembership = profile.isStkMember === true && !nextMember;
+      const message = removingMembership
+        ? `STK üyeliği kaldırılacak ve "${savedTitle}" görev unvanı silinecek.\nOnaylıyor musunuz?`
+        : `"${savedTitle}" görev unvanı silinecek.\nOnaylıyor musunuz?`;
+      if (!window.confirm(message)) return;
+    }
+
+    setStkSaving(true);
+    setStkError('');
     try {
       const updatedProfile = await updateVolunteerProfile(volunteerId, {
-        isStkMember: value,
+        isStkMember: nextMember,
+        stkTitle: nextTitle,
       });
       setProfile(updatedProfile);
+      setEditingStk(false);
     } catch (requestError) {
-      setError(
-        requestError.response?.data?.error ||
-          'STK üyelik bilgisi kaydedilemedi.'
-      );
+      setStkError(requestError.response?.status === 401
+        ? 'STK bilgilerini kaydetmek için yönetici oturumu gerekiyor.'
+        : requestError.response?.data?.error || 'STK bilgileri kaydedilemedi.');
+    } finally {
+      setStkSaving(false);
+    }
+  };
+
+  const deleteStkTitle = async () => {
+    if (!isAdmin || stkSaving) return;
+    const savedTitle = String(profile.stkTitle || '').trim();
+    if (!savedTitle) return;
+    if (!window.confirm(`"${savedTitle}" görev unvanı silinecek.\nOnaylıyor musunuz?`)) return;
+
+    setStkSaving(true);
+    setStkError('');
+    try {
+      const updatedProfile = await updateVolunteerProfile(volunteerId, { stkTitle: null });
+      setProfile(updatedProfile);
+      setEditingStk(false);
+    } catch (requestError) {
+      setStkError(requestError.response?.status === 401
+        ? 'Görev unvanını silmek için yönetici oturumu gerekiyor.'
+        : requestError.response?.data?.error || 'Görev unvanı silinemedi.');
+    } finally {
+      setStkSaving(false);
     }
   };
      const addLanguage = () => {
@@ -131,25 +193,6 @@ export default function ProfilePage() {
       <main className="profile-main">
         <div className="profile-toolbar">
           <div className="profile-status"><span className={profile.active ? '' : 'passive'} />{profile.status}</div>
-         
-<div className={`profile-stk-status ${profile.isStkMember ? 'is-member' : 'not-member'}`}>
-  {profile.isStkMember ? 'STK Üyesi' : 'STK Üyeliği Bulunmuyor'}
-  <button
-    type="button"
-    onClick={() => {
-      const confirmed = window.confirm(
-        profile.isStkMember
-          ? 'STK üyeliğini kaldırmak istiyor musunuz?'
-          : 'Gönüllüyü STK üyesi olarak işaretlemek istiyor musunuz?'
-      );
-      if (confirmed) {
-        persistStkMembership(!profile.isStkMember);
-      }
-    }}
-  >
-    {profile.isStkMember ? 'Üyeliği Kaldır' : 'STK Üyesi Olarak İşaretle'}
-  </button>
-</div>
 
           <BackButton />
         </div>
@@ -193,6 +236,94 @@ export default function ProfilePage() {
 ) : <>
               <h1>{profile.name}</h1>
               <div className="profile-location"><span>{profile.city}</span>{profile.department && <p>#{profile.department}</p>}</div>
+              {editingStk ? (
+                <div className="profile-duty-area">
+                  <div className="profile-duty-editor" role="group" aria-label="STK bilgilerini düzenle">
+                    <label className="profile-duty-check">
+                      <input
+                        type="checkbox"
+                        checked={stkMemberDraft}
+                        onChange={event => setStkMemberDraft(event.target.checked)}
+                        disabled={stkSaving}
+                      />
+                      STK bünyesinde görevli
+                    </label>
+                    {stkMemberDraft && (
+                      <input
+                        type="text"
+                        value={stkTitleDraft}
+                        onChange={event => setStkTitleDraft(event.target.value)}
+                        placeholder="Görev adını yazın"
+                        aria-label="STK görev unvanı"
+                        maxLength={120}
+                        disabled={stkSaving}
+                        autoFocus
+                      />
+                    )}
+                    {!stkMemberDraft && (String(profile.stkTitle || '').trim() || stkTitleDraft.trim()) && (
+                      <p className="profile-duty-warning">Kaydettiğinizde görev unvanı da silinir.</p>
+                    )}
+                    <div className="profile-duty-editor-actions">
+                      <button type="button" className="primary" disabled={stkSaving} onClick={persistStkInfo}>
+                        {stkSaving ? 'Kaydediliyor...' : 'Kaydet'}
+                      </button>
+                      <button type="button" disabled={stkSaving} onClick={closeStkEditor}>
+                        İptal
+                      </button>
+                      {String(profile.stkTitle || '').trim() && (
+                        <button type="button" className="profile-duty-delete" disabled={stkSaving} onClick={deleteStkTitle}>
+                          Görevi sil
+                        </button>
+                      )}
+                    </div>
+                    {stkError && <p className="profile-duty-error">{stkError}</p>}
+                  </div>
+                </div>
+              ) : (
+                <>
+                  {profile.isStkMember === true && (String(profile.stkTitle || '').trim() || isAdmin) && (
+                    <div className="profile-duty-area">
+                      {String(profile.stkTitle || '').trim() ? (
+                        <div className="profile-duty-badge">
+                          <span aria-hidden="true">🏛</span>
+                          <strong>{String(profile.stkTitle).trim()}</strong>
+                          {isAdmin && (
+                            <button
+                              type="button"
+                              className="profile-duty-edit"
+                              aria-label="STK görev unvanını düzenle"
+                              onClick={openStkEditor}
+                            >
+                              Düzenle
+                            </button>
+                          )}
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          className="profile-duty-add"
+                          aria-label="STK görevi ekle"
+                          onClick={openStkEditor}
+                        >
+                          + STK görevi ekle
+                        </button>
+                      )}
+                    </div>
+                  )}
+                  {isAdmin && profile.isStkMember !== true && (
+                    <div className="profile-duty-area">
+                      <button
+                        type="button"
+                        className="profile-duty-add"
+                        aria-label="STK görevi tanımla"
+                        onClick={openStkEditor}
+                      >
+                        + STK görevi tanımla
+                      </button>
+                    </div>
+                  )}
+                </>
+              )}
               <div className="profile-photo-area">{profile.photoUrl ? <img src={profile.photoUrl} alt={profile.name} /> : <div>👤<small>Profil Fotoğrafı</small></div>}</div>
               <div className="profile-id">{profile.volunteerCode}</div>
               <small>Doğum Tarihi</small>

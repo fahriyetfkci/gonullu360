@@ -155,7 +155,6 @@ model Volunteer {
   age            Int
   education      String   @default("Ön Lisans")
   active         Boolean  @default(true)
-  isStkMember    Boolean  @default(false) @map("is_stk_member")
   createdAt      DateTime @default(now()) @map("created_at")
 
   profile      VolunteerProfile?
@@ -338,6 +337,8 @@ model VolunteerProfile {
   volunteerCode        String?   @unique @map("volunteer_code")
   birthDate            DateTime? @map("birth_date") @db.Date
   department           String?
+  isStkMember          Boolean?  @map("is_stk_member")
+  stkTitle             String?   @map("stk_title")
   phone                String?
   email                String?
   address              String?

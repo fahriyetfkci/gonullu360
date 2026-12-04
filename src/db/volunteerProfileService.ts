@@ -8,7 +8,8 @@ export interface VolunteerLanguageInput {
 }
 
 export interface VolunteerProfileUpdate {
-    isStkMember?: boolean;
+  isStkMember?: boolean;
+  stkTitle?: string | null;
   birthDate?: string | null;
   department?: string | null;
   phone?: string | null;
@@ -80,7 +81,8 @@ export async function getVolunteerProfile(id: number, organizationId: string) {
   ];
 
   return {
-    isStkMember: volunteer.isStkMember,
+    isStkMember: p?.isStkMember ?? null,
+    stkTitle: p?.stkTitle ?? null,
     dataSource: config.appMode === 'demo' ? 'demo' : 'real',
     id: volunteer.id,
     volunteerCode: p?.volunteerCode ?? `#${String(id).padStart(5, '0')}`,
@@ -147,12 +149,6 @@ export async function updateVolunteerProfile(
   if (!(await prisma.volunteer.count({ where: { id, organizationId } }))) {
     return undefined;
   }
-  if (input.isStkMember !== undefined) {
-    await prisma.volunteer.update({
-      where: { id },
-      data: { isStkMember: input.isStkMember },
-    });
-  }
   const noteChanged = input.managerNote !== undefined;
   const noteExists = Boolean(input.managerNote?.trim());
   const data: Prisma.VolunteerProfileUncheckedUpdateInput = {};
@@ -165,6 +161,8 @@ export async function updateVolunteerProfile(
 
   for (const key of [
     'department',
+    'isStkMember',
+    'stkTitle',
     'phone',
     'email',
     'address',

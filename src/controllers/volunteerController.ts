@@ -249,6 +249,7 @@ router.put('/:id/profile', authMiddleware, requireManager, async (req: Organizat
   'interests',
   'languages',
   'isStkMember',
+  'stkTitle',
 ];
   const input = Object.fromEntries(
     fields.filter(field => Object.prototype.hasOwnProperty.call(req.body, field)).map(field => [field, req.body[field]]),
@@ -261,6 +262,19 @@ router.put('/:id/profile', authMiddleware, requireManager, async (req: Organizat
     error: 'isStkMember boolean olmalıdır.',
   });
 }
+  if (input.stkTitle !== undefined && input.stkTitle !== null && typeof input.stkTitle !== 'string') {
+    return res.status(400).json({ error: 'stkTitle metin olmalıdır.' });
+  }
+  if (typeof input.stkTitle === 'string') {
+    input.stkTitle = input.stkTitle.trim() || null;
+    if (input.stkTitle && input.stkTitle.length > 120) {
+      return res.status(400).json({ error: 'Görev unvanı en fazla 120 karakter olabilir.' });
+    }
+  }
+  // STK üyesi olmayan gönüllünün görev unvanı saklanmaz.
+  if (input.isStkMember === false) {
+    input.stkTitle = null;
+  }
   if (input.interests !== undefined && (!Array.isArray(input.interests) || input.interests.some(item => typeof item !== 'string'))) {
     return res.status(400).json({ error: 'interests bir metin dizisi olmalıdır' });
   }
