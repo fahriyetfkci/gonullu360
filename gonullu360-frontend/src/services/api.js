@@ -158,6 +158,16 @@ export const deleteVolunteer = async (id) => {
   return response.data;
 };
 
+export const importVolunteers = async (volunteers) => {
+  const response = await axios.post(`${API_URL}/volunteers/import`, { volunteers });
+  return response.data;
+};
+
+export const undoVolunteerImport = async (volunteerIds) => {
+  const response = await axios.post(`${API_URL}/volunteers/import/undo`, { volunteerIds });
+  return response.data;
+};
+
 export const getUser = async () => {
   const response = await axios.get(`${API_URL}/auth/me`);
   return response.data;

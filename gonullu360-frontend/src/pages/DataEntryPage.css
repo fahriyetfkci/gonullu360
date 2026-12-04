@@ -213,3 +213,152 @@
     margin-top: 60px;
   }
 }
+
+.data-entry-info {
+  margin: 0;
+  color: #555;
+  font-size: 13px;
+}
+
+.data-entry-success {
+  margin: 0;
+  color: #16794b;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.data-entry-undo-button {
+  margin-top: 8px;
+  padding: 8px 14px;
+  border: 1px solid #d7dfeb;
+  border-radius: 8px;
+  background: #fff;
+  color: #3b5687;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.data-entry-undo-button:hover:not(:disabled) {
+  border-color: #00b894;
+  color: #008f79;
+}
+
+.data-entry-undo-button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.data-entry-preview {
+  width: 100%;
+  max-width: 920px;
+  margin-top: 24px;
+  text-align: left;
+}
+
+.data-entry-preview-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+
+.data-entry-preview-header h2 {
+  margin: 0;
+  font-size: 18px;
+  color: #444;
+}
+
+.data-entry-preview-header span {
+  color: #777;
+  font-size: 13px;
+}
+
+.data-entry-table-wrapper {
+  overflow-x: auto;
+  border: 1px solid #e1e5ea;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.data-entry-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.data-entry-table th,
+.data-entry-table td {
+  padding: 9px 12px;
+  border-bottom: 1px solid #eef0f3;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.data-entry-table th {
+  background: #f7f9fb;
+  color: #556;
+  font-weight: 600;
+}
+
+.data-entry-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.data-entry-row-invalid {
+  background: #fff7f6;
+}
+
+.data-entry-row-ok {
+  color: #16794b;
+  font-weight: 600;
+}
+
+.data-entry-row-error {
+  color: #b42318;
+}
+
+.data-entry-row-remove {
+  padding: 4px 10px;
+  border: 1px solid #e0b4b4;
+  border-radius: 6px;
+  background: #fff;
+  color: #b42318;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.data-entry-preview-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.data-entry-save-button {
+  padding: 9px 18px;
+  border: 1px solid #00a98f;
+  border-radius: 8px;
+  background: #00a98f;
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.data-entry-save-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.data-entry-secondary-button {
+  padding: 9px 16px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+  background: #fff;
+  color: #555;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}

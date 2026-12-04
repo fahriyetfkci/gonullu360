@@ -7,6 +7,7 @@ import { EDUCATION_INSTITUTION_PERIOD, educationInstitutionStats } from '../data
 import { syncEducationInstitutionStats } from '../services/educationStatsSync';
 import { educationSyncResponseSchema, volunteerMapResponseSchema } from '../schemas/volunteerMap';
 import { normalizeEducationLevel } from '../utils/education';
+import { normalizeVolunteerImportRows } from '../db/volunteerImport';
 import { LANGUAGES, LANGUAGE_LEVELS } from '../shared/languages';
 
 const router = Router();
@@ -335,6 +336,96 @@ router.get('/:id', async (req: OrganizationRequest, res) => {
   const item = await prisma.volunteer.findFirst({ where: { id: Number(req.params.id), organizationId: req.organizationId! } });
   if (!item) return res.status(404).json({ error: 'Gönüllü bulunamadı' });
   return res.json(volunteerDto(item));
+});
+
+// Veri girişi dosyasından gelen satırları toplu olarak oluşturur.
+router.post('/import', authMiddleware, requireManager, async (req: OrganizationRequest, res) => {
+  const raw = req.body?.volunteers;
+  if (!Array.isArray(raw) || raw.length === 0 || raw.length > 1000) {
+    return res.status(400).json({ error: 'İçe aktarılacak gönüllü listesi geçersiz.' });
+  }
+
+  const { rows, errors } = normalizeVolunteerImportRows(raw);
+  if (errors.length) {
+    return res.status(400).json({ error: 'Bazı satırlar geçersiz.', rowErrors: errors });
+  }
+
+  const created = await prisma.$transaction(
+    rows.map(row => prisma.volunteer.create({
+      data: { organizationId: req.organizationId!, ...row },
+    })),
+  );
+
+  return res.status(201).json({
+    imported: created.length,
+    volunteerIds: created.map(volunteer => volunteer.id),
+  });
+});
+
+// Son içe aktarmadaki kayıtları geri alır. İlişkili verisi olan kayıtlara
+// dokunmaz; herhangi biri engellenirse hiçbir kayıt silinmez.
+router.post('/import/undo', authMiddleware, requireManager, async (req: OrganizationRequest, res) => {
+  const rawIds: unknown = req.body?.volunteerIds;
+  if (!Array.isArray(rawIds) || rawIds.length === 0 || rawIds.length > 1000) {
+    return res.status(400).json({ error: 'Geri alınacak gönüllü listesi geçersiz.' });
+  }
+
+  const volunteerIds = [...new Set(rawIds.map(value => Number(value)))];
+  if (volunteerIds.some(id => !Number.isInteger(id) || id < 1)) {
+    return res.status(400).json({ error: 'Geri alınacak gönüllü numaraları geçersiz.' });
+  }
+
+  const volunteers = await prisma.volunteer.findMany({
+    where: { id: { in: volunteerIds }, organizationId: req.organizationId! },
+    include: {
+      profile: true,
+      _count: { select: { participants: true, interests: true, educations: true, languages: true } },
+    },
+  });
+
+  if (!volunteers.length) {
+    return res.json({ deleted: 0, volunteerIds: [], missing: volunteerIds });
+  }
+
+  const blocked = volunteers
+    .filter(volunteer => {
+      const p = volunteer.profile;
+      return volunteer._count.participants > 0
+        || volunteer._count.interests > 0
+        || volunteer._count.educations > 0
+        || volunteer._count.languages > 0
+        || Boolean(p && (
+          p.managerNote
+          || p.coverLetter
+          || p.birthDate
+          || p.department
+          || p.phone
+          || p.email
+          || p.address
+          || p.photoUrl
+          || p.isStkMember !== null
+          || p.stkTitle
+        ));
+    })
+    .map(volunteer => ({ id: volunteer.id, name: volunteer.name }));
+
+  if (blocked.length) {
+    return res.status(409).json({
+      error: 'Bazı kayıtlar ilişkili olduğu için geri alınamadı. Hiçbir kayıt silinmedi.',
+      blocked,
+    });
+  }
+
+  const deletableIds = volunteers.map(volunteer => volunteer.id);
+  await prisma.$transaction([
+    prisma.volunteer.deleteMany({ where: { id: { in: deletableIds }, organizationId: req.organizationId! } }),
+  ]);
+
+  return res.json({
+    deleted: deletableIds.length,
+    volunteerIds: deletableIds,
+    missing: volunteerIds.filter(id => !deletableIds.includes(id)),
+  });
 });
 
 router.post('/', authMiddleware, requireManager, async (req: OrganizationRequest, res) => {
