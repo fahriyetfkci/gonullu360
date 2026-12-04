@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { deleteForm, downloadSubmissionFile, getForms, getFormSubmissions } from "../../services/api";
+import { deleteForm, downloadSubmissionFile, getForm, getForms, getFormSubmissions } from "../../services/api";
 import { FormRenderer } from "./components/FormRenderer";
 import { createEmptyForm } from "./model/form.schema";
 import { FormBuilderPage } from "./FormBuilderPage";
@@ -94,6 +94,22 @@ export default function FormBuilderFeature() {
 
     window.addEventListener("hashchange", clearFormLocationWhenLeaving);
     return () => window.removeEventListener("hashchange", clearFormLocationWhenLeaving);
+  }, []);
+
+  // Bildirimden gelen "forms/responses/<id>" bağlantısını mevcut cevaplar
+  // görünümünde açar.
+  useEffect(() => {
+    const match = window.location.hash.match(/^#forms\/responses\/(\d+)$/);
+    if (!match) return undefined;
+
+    let active = true;
+    getForm(Number(match[1]))
+      .then((form) => {
+        if (active && form) openResponses(form);
+      })
+      .catch(() => undefined);
+
+    return () => { active = false; };
   }, []);
 
   useEffect(() => {

@@ -34,7 +34,7 @@ function App() {
       return "application";
     }
 
-    if (pageFromHash === "forms") {
+    if (pageFromHash === "forms" || pageFromHash.startsWith("forms/")) {
       return "forms";
     }
 

@@ -5,6 +5,9 @@ export default function Navbar({ user, notifications }) {
   const [showNotifications, setShowNotifications] = useState(false);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [managerNotifications, setManagerNotifications] = useState(notifications || []);
+  const [unreadNotifications, setUnreadNotifications] = useState(
+    () => (notifications || []).filter((notification) => notification.read === 0).length
+  );
   const profileTriggerRef = useRef(null);
   const profileMenuRef = useRef(null);
   const notificationTriggerRef = useRef(null);
@@ -13,13 +16,21 @@ export default function Navbar({ user, notifications }) {
   useEffect(() => {
     if (notifications) {
       setManagerNotifications(notifications);
+      setUnreadNotifications(notifications.filter((notification) => notification.read === 0).length);
       return;
     }
 
     let active = true;
     getNotifications()
       .then((result) => {
-        if (active) setManagerNotifications(result?.notifications || []);
+        if (!active) return;
+        const items = result?.notifications || [];
+        setManagerNotifications(items);
+        setUnreadNotifications(
+          typeof result?.unreadCount === 'number'
+            ? result.unreadCount
+            : items.filter((notification) => notification.read === 0).length
+        );
       })
       .catch(() => {
         if (active) setManagerNotifications([]);
@@ -46,10 +57,6 @@ export default function Navbar({ user, notifications }) {
 
   const safeNotifications = managerNotifications;
 
-  const unreadCount = safeNotifications.filter(
-    (notification) => notification.read === 0
-  ).length;
-
   const displayedUser = user || getStoredUser() || { name: 'Yönetici', role: 'ADMIN', photo: null };
   const displayedRole = String(displayedUser.role).toUpperCase() === 'ADMIN' ? 'Yönetici' : displayedUser.role;
 
@@ -64,14 +71,27 @@ export default function Navbar({ user, notifications }) {
   };
 
   const handleNotificationClick = async (notification) => {
-    if (notification.read !== 0) return;
-    try {
-      await markNotificationRead(notification.id);
-      setManagerNotifications((current) => current.map((item) => (
-        item.id === notification.id ? { ...item, read: 1 } : item
-      )));
-    } catch {
-      // Backend yalnızca oturumdaki yöneticinin kendi bildirimini günceller.
+    if (notification.read === 0) {
+      try {
+        await markNotificationRead(notification.id);
+        setManagerNotifications((current) => current.map((item) => (
+          item.id === notification.id ? { ...item, read: 1 } : item
+        )));
+        setUnreadNotifications((count) => Math.max(0, count - 1));
+      } catch {
+        // Backend yalnızca oturumdaki yöneticinin kendi bildirimini günceller.
+      }
+    }
+
+    setShowNotifications(false);
+
+    const eventId = notification.eventId ?? notification.event_id;
+    const formId = notification.formId ?? notification.form_id;
+
+    if (eventId) {
+      window.location.hash = `events/${eventId}`;
+    } else if (formId) {
+      window.location.hash = `forms/responses/${formId}`;
     }
   };
 
@@ -208,7 +228,7 @@ export default function Navbar({ user, notifications }) {
       >
         <span style={{ fontSize: 21 }}>🔔</span>
 
-        {unreadCount > 0 && (
+        {unreadNotifications > 0 && (
           <span
             style={{
               position: 'absolute',
@@ -227,7 +247,7 @@ export default function Navbar({ user, notifications }) {
               border: '2px solid #fff',
             }}
           >
-            {unreadCount}
+            {unreadNotifications}
           </span>
         )}
       </div>

@@ -294,12 +294,16 @@ model Notification {
   organizationId String   @map("organization_id")
   userId         String   @map("user_id")
   message        String
+  type           String   @default("GENERAL")
+  eventId        Int?     @map("event_id")
+  formId         Int?     @map("form_id")
   read           Boolean  @default(false)
   createdAt      DateTime @default(now()) @map("created_at")
 
   user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   organization Organization @relation(fields: [organizationId], references: [id])
 
+  @@unique([userId, type, eventId])
   @@index([userId, read, createdAt])
   @@index([organizationId, createdAt])
   @@map("notifications")

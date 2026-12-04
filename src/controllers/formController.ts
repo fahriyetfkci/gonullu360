@@ -6,6 +6,8 @@ import { z } from 'zod';
 import prisma from '../db/prisma';
 import { authMiddleware, AuthRequest, requireManager } from '../middleware/auth';
 import { formSchema } from '../schemas/form';
+import { NOTIFICATION_TYPES } from '../db/notificationRules';
+import { notifyManagers } from '../services/notificationService';
 import {
   formFileUpload,
   isAcceptedFile,
@@ -159,6 +161,14 @@ router.post('/:id/submissions', uploadSubmissionFiles, async (req, res) => {
       }
       return created;
     });
+
+    await notifyManagers(form.organizationId, {
+      type: NOTIFICATION_TYPES.FORM_SUBMISSION,
+      message: `"${form.title}" formuna yeni bir yanıt geldi.`,
+      formId: form.id,
+      preferredUserId: form.createdById,
+    }).catch(() => undefined);
+
     return res.status(201).json({ id: submission.id, fileCount: uploadedFiles.length, message: 'Form cevabı kaydedildi' });
   } catch (error) {
     await removeStoredFiles(uploadedFiles);

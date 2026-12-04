@@ -67,7 +67,7 @@ export default function Sidebar() {
       return "volunteers";
     }
 
-    if (pageFromHash === "forms") {
+    if (pageFromHash === "forms" || pageFromHash.startsWith("forms/")) {
       return "forms";
     }
 
