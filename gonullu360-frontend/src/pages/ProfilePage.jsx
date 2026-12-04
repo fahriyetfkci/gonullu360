@@ -2,10 +2,12 @@ import React, { useEffect, useState } from 'react';
 import Sidebar from '../components/Sidebar';
 import Navbar from '../components/Navbar';
 import { getVolunteerProfile, updateVolunteerProfile } from '../services/api';
+import { languages } from '../constants/languages';
 import './ProfilePage.css';
 import './ManagerNote.css';
+import LanguageSelect from '../components/LanguageSelect';
 
-const sectionNames = ['Başvurular', 'Eğitim Bilgileri', 'Etkinlik Katılımı', 'İletişim Bilgileri', 'Belgeler', 'Ön Yazı', 'CV', 'Görevler'];
+const sectionNames = ['Başvurular', 'Eğitim Bilgileri', 'Etkinlik Katılımı', 'İletişim Bilgileri', 'Dil Yetkinlikleri', 'Belgeler', 'Ön Yazı', 'CV', 'Görevler'];
 
 export default function ProfilePage() {
   const hashId = window.location.hash.match(/^#profile\/(\d+)$/)?.[1];
@@ -13,6 +15,11 @@ export default function ProfilePage() {
   const [profile, setProfile] = useState(null);
   const [activeSection, setActiveSection] = useState(null);
   const [error, setError] = useState('');
+  const [editingLanguages, setEditingLanguages] = useState(false);
+  const [languageDraft, setLanguageDraft] = useState([]);
+  const [languageSearches, setLanguageSearches] = useState({});
+  const [languageSaving, setLanguageSaving] = useState(false);
+  const [languageError, setLanguageError] = useState('');
   const [editingNote, setEditingNote] = useState(false);
   const [noteDraft, setNoteDraft] = useState('');
   const [noteSaving, setNoteSaving] = useState(false);
@@ -47,6 +54,70 @@ export default function ProfilePage() {
       setNoteSaving(false);
     }
   };
+     const persistLanguages = async () => {
+    setLanguageSaving(true);
+    setLanguageError('');
+
+    try {
+      const updatedProfile = await updateVolunteerProfile(volunteerId, {
+        languages: languageDraft,
+      });
+
+      setProfile(updatedProfile);
+      setLanguageDraft(updatedProfile.languages || []);
+      setEditingLanguages(false);
+    } catch (requestError) {
+      setLanguageError(
+        requestError.response?.status === 401
+          ? 'Dil bilgilerini kaydetmek için yönetici oturumu gerekiyor.'
+          : requestError.response?.data?.error || 'Dil bilgileri kaydedilemedi.'
+      );
+    } finally {
+      setLanguageSaving(false);
+    }
+  };
+    const persistStkMembership = async value => {
+    try {
+      const updatedProfile = await updateVolunteerProfile(volunteerId, {
+        isStkMember: value,
+      });
+      setProfile(updatedProfile);
+    } catch (requestError) {
+      setError(
+        requestError.response?.data?.error ||
+          'STK üyelik bilgisi kaydedilemedi.'
+      );
+    }
+  };
+     const addLanguage = () => {
+  const availableLanguage = languages.find(
+    language =>
+      !languageDraft.some(item => item.language === language)
+  );
+
+  if (!availableLanguage) {
+    setLanguageError('Eklenebilecek başka dil kalmadı.');
+    return;
+  }
+
+  setLanguageError('');
+  setLanguageDraft([
+    ...languageDraft,
+    { language: '', level: 'A1' },
+  ]);
+};
+
+  const removeLanguage = (index) => {
+    setLanguageDraft(languageDraft.filter((_, i) => i !== index));
+  };
+
+  const changeLanguage = (index, field, value) => {
+    setLanguageDraft(
+      languageDraft.map((item, i) =>
+        i === index ? { ...item, [field]: value } : item
+      )
+    );
+  };
 
   const deleteManagerNote = () => {
     if (window.confirm('Yönetici notunu silmek istediğinize emin misiniz?')) persistManagerNote(null);
@@ -60,6 +131,26 @@ export default function ProfilePage() {
       <main className="profile-main">
         <div className="profile-toolbar">
           <div className="profile-status"><span className={profile.active ? '' : 'passive'} />{profile.status}</div>
+         
+<div className={`profile-stk-status ${profile.isStkMember ? 'is-member' : 'not-member'}`}>
+  {profile.isStkMember ? 'STK Üyesi' : 'STK Üyeliği Bulunmuyor'}
+  <button
+    type="button"
+    onClick={() => {
+      const confirmed = window.confirm(
+        profile.isStkMember
+          ? 'STK üyeliğini kaldırmak istiyor musunuz?'
+          : 'Gönüllüyü STK üyesi olarak işaretlemek istiyor musunuz?'
+      );
+      if (confirmed) {
+        persistStkMembership(!profile.isStkMember);
+      }
+    }}
+  >
+    {profile.isStkMember ? 'Üyeliği Kaldır' : 'STK Üyesi Olarak İşaretle'}
+  </button>
+</div>
+
           <BackButton />
         </div>
         <div className="profile-layout">
@@ -74,7 +165,32 @@ export default function ProfilePage() {
           </section>
 
           <section className="profile-center-column">
-            {activeSection ? <DetailPanel section={activeSection} profile={profile} onClose={() => setActiveSection(null)} /> : <>
+           {activeSection ? (
+  <DetailPanel
+    section={activeSection}
+    profile={profile}
+    onClose={() => setActiveSection(null)}
+    editingLanguages={editingLanguages}
+    languageDraft={languageDraft}
+    languageSaving={languageSaving}
+    languageError={languageError} 
+    setLanguageError={setLanguageError}
+    onEditLanguages={() => {
+      setLanguageDraft((profile.languages || []).map(item => ({ ...item })));
+      setLanguageError('');
+      setEditingLanguages(true);
+    }}
+    onCancelLanguages={() => {
+      setLanguageDraft([]);
+      setLanguageError('');
+      setEditingLanguages(false);
+    }}
+    onSaveLanguages={persistLanguages}
+    onAddLanguage={addLanguage}
+    onChangeLanguage={changeLanguage}
+    onRemoveLanguage={removeLanguage}
+  />
+) : <>
               <h1>{profile.name}</h1>
               <div className="profile-location"><span>{profile.city}</span>{profile.department && <p>#{profile.department}</p>}</div>
               <div className="profile-photo-area">{profile.photoUrl ? <img src={profile.photoUrl} alt={profile.name} /> : <div>👤<small>Profil Fotoğrafı</small></div>}</div>
@@ -133,7 +249,24 @@ function ScoreCard({ title, value, target, color }) {
   return <div className="profile-score-card"><h3>{title}</h3><div className="profile-score-circle" style={{ background: `conic-gradient(${color} ${value * 3.6}deg, #edf1f4 0deg)` }}><div><strong>{value}%</strong></div></div><small>Hedef <b>{target}%</b></small></div>;
 }
 
-function DetailPanel({ section, profile, onClose }) {
+function DetailPanel({
+  section,
+  profile,
+  onClose,
+  editingLanguages,
+  languageDraft,
+  languageSaving,
+  languageError,
+  setLanguageError,
+  onEditLanguages,
+  onCancelLanguages,
+  onSaveLanguages,
+  onAddLanguage,
+  onChangeLanguage,
+    onRemoveLanguage,
+}) {
+  const [languageSearches, setLanguageSearches] = useState({});
+
   const rows = {
     'Başvurular': [['Başvuru No', profile.volunteerCode], ['Başvuru Tarihi', formatDate(profile.joinedAt)], ['Durum', profile.status]],
     'Eğitim Bilgileri': profile.educations?.length
@@ -146,10 +279,118 @@ function DetailPanel({ section, profile, onClose }) {
       : [['Eğitim Düzeyi', profile.education], ['Durum', 'Detaylı eğitim kaydı eklenmemiş']],
     'Etkinlik Katılımı': [['Toplam Katılım', `${profile.summary.eventCount} etkinlik`], ['Katılım Skoru', `%${profile.scores.participation}`], ['Son Etkinlik', profile.lastEvent?.name || 'Henüz yok']],
     'İletişim Bilgileri': [['Telefon', profile.contact.phone || 'Eklenmemiş'], ['E-posta', profile.contact.email || 'Eklenmemiş'], ['Adres', profile.contact.address || profile.city]],
+    'Dil Yetkinlikleri': profile.languages?.length
+    ? profile.languages.flatMap((item, index) => [
+      [`${index + 1}. Dil`, item.language],
+      [`${index + 1}. Seviye`, item.level],
+    ])
+  : [['Dil Yetkinlikleri', 'Henüz dil bilgisi eklenmemiş']],
     'Belgeler': [['Belge Sayısı', profile.summary.documentCount]],
     'Ön Yazı': [['Ön Yazı', profile.coverLetter || 'Ön yazı eklenmemiş']],
     'CV': [['Durum', 'CV eklenmemiş']],
     'Görevler': [['Görev Sayısı', profile.summary.taskCount]],
   }[section] || [];
-  return <div className="profile-detail"><header><h2>{section}</h2><button onClick={onClose}>×</button></header>{rows.map(([label, value]) => <div className="profile-detail-row" key={label}><small>{label}</small><strong>{value}</strong></div>)}</div>;
+  
+  return (
+    <div className="profile-detail">
+      <header>
+        <h2>{section}</h2>
+        <button onClick={onClose}>×</button>
+      </header>
+
+      {section === 'Dil Yetkinlikleri' ? (
+        <div className="language-editor">
+          {!editingLanguages ? (
+            <>
+              {rows.map(([label, value]) => (
+                <div className="profile-detail-row" key={label}>
+                  <small>{label}</small>
+                  <strong>{value}</strong>
+                </div>
+              ))}
+              <button onClick={onEditLanguages}>Dilleri Düzenle</button>
+            </>
+          ) : (
+            <>
+{languageDraft.map((item, index) => (
+  <div className="language-editor-row" key={index}>
+  
+    
+    <select
+      value={item.language}
+      onChange={e => {
+        const selectedLanguage = e.target.value;
+
+        if (!selectedLanguage) return;
+
+        if (
+          languageDraft.some(
+            (other, i) =>
+              i !== index &&
+              other.language === selectedLanguage
+          )
+        ) {
+          setLanguageError('Bu dili zaten eklediniz.');
+          return;
+        }
+
+        setLanguageError('');
+        onChangeLanguage(index, 'language', selectedLanguage);
+      }}
+      style={{ width: '212px' }}
+    >
+      <option value="">Dil seçin</option>
+      {languages.map(language => (
+        <option key={language} value={language}>
+          {language}
+        </option>
+      ))}
+    </select>
+
+    <select
+      value={item.level}
+      onChange={e =>
+        onChangeLanguage(index, 'level', e.target.value)
+      }
+    >
+      <option value="A1">A1 - Başlangıç</option>
+      <option value="A2">A2 - Temel</option>
+      <option value="B1">B1 - Orta</option>
+      <option value="B2">B2 - Orta üstü</option>
+      <option value="C1">C1 - İleri</option>
+      <option value="C2">C2 - Yetkin</option>
+      <option value="Ana dil">Ana dil</option>
+    </select>
+
+    <button onClick={() => onRemoveLanguage(index)}>
+      Sil
+    </button>
+  </div>
+))}
+
+           
+
+                  
+                 
+
+              <button onClick={onAddLanguage}>+ Dil Ekle</button>
+              <button onClick={onSaveLanguages} disabled={languageSaving}>
+                {languageSaving ? 'Kaydediliyor...' : 'Kaydet'}
+              </button>
+              <button onClick={onCancelLanguages}>İptal</button>
+
+              {languageError && <p className="language-error">{languageError}</p>}
+            </>
+          )}
+        </div>
+      ) : (
+        rows.map(([label, value]) => (
+          <div className="profile-detail-row" key={label}>
+            <small>{label}</small>
+            <strong>{value}</strong>
+          </div>
+        ))
+      )}
+    </div>
+    ); 
 }

@@ -7,6 +7,7 @@ import { EDUCATION_INSTITUTION_PERIOD, educationInstitutionStats } from '../data
 import { syncEducationInstitutionStats } from '../services/educationStatsSync';
 import { educationSyncResponseSchema, volunteerMapResponseSchema } from '../schemas/volunteerMap';
 import { normalizeEducationLevel } from '../utils/education';
+import { LANGUAGES, LANGUAGE_LEVELS } from '../shared/languages';
 
 const router = Router();
 router.use(organizationContext);
@@ -236,13 +237,58 @@ router.get('/:id/profile', async (req: OrganizationRequest, res) => {
 router.put('/:id/profile', authMiddleware, requireManager, async (req: OrganizationRequest, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id < 1) return res.status(400).json({ error: 'Geçersiz gönüllü numarası' });
-  const fields: (keyof VolunteerProfileUpdate)[] = ['birthDate', 'department', 'phone', 'email', 'address', 'photoUrl', 'managerNote', 'coverLetter', 'interests'];
+  const fields: (keyof VolunteerProfileUpdate)[] = [
+  'birthDate',
+  'department',
+  'phone',
+  'email',
+  'address',
+  'photoUrl',
+  'managerNote',
+  'coverLetter',
+  'interests',
+  'languages',
+  'isStkMember',
+];
   const input = Object.fromEntries(
     fields.filter(field => Object.prototype.hasOwnProperty.call(req.body, field)).map(field => [field, req.body[field]]),
   ) as VolunteerProfileUpdate;
+  if (
+  input.isStkMember !== undefined &&
+  typeof input.isStkMember !== 'boolean'
+) {
+  return res.status(400).json({
+    error: 'isStkMember boolean olmalıdır.',
+  });
+}
   if (input.interests !== undefined && (!Array.isArray(input.interests) || input.interests.some(item => typeof item !== 'string'))) {
     return res.status(400).json({ error: 'interests bir metin dizisi olmalıdır' });
   }
+  if (input.languages !== undefined) {
+  if (
+    !Array.isArray(input.languages) ||
+    input.languages.some(
+      item =>
+        !item ||
+        typeof item.language !== 'string' ||
+        !LANGUAGES.includes(item.language as (typeof LANGUAGES)[number]) ||
+        typeof item.level !== 'string' ||
+        !LANGUAGE_LEVELS.includes(item.level as (typeof LANGUAGE_LEVELS)[number])
+    )
+  ) {
+    return res.status(400).json({
+      error: 'Geçersiz dil veya dil seviyesi seçildi.',
+    });
+  }
+
+  const selectedLanguages = input.languages.map(item => item.language);
+
+  if (new Set(selectedLanguages).size !== selectedLanguages.length) {
+    return res.status(400).json({
+      error: 'Aynı dil birden fazla kez eklenemez.',
+    });
+  }
+}
   const profile = await updateVolunteerProfile(id, req.organizationId!, input, req.user?.id);
   if (!profile) return res.status(404).json({ error: 'Gönüllü bulunamadı' });
   return res.json(profile);

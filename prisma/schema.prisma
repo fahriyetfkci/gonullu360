@@ -155,11 +155,13 @@ model Volunteer {
   age            Int
   education      String   @default("Ön Lisans")
   active         Boolean  @default(true)
+  isStkMember    Boolean  @default(false) @map("is_stk_member")
   createdAt      DateTime @default(now()) @map("created_at")
 
   profile      VolunteerProfile?
   interests    VolunteerInterest[]
   educations   VolunteerEducation[]
+  languages    VolunteerLanguage[]
   participants EventParticipant[]
   organization Organization         @relation(fields: [organizationId], references: [id])
 
@@ -476,4 +478,16 @@ model FormSubmissionFile {
 
   @@index([submissionId])
   @@map("form_submission_files")
+}
+model VolunteerLanguage {
+  id          Int      @id @default(autoincrement())
+  volunteerId Int      @map("volunteer_id")
+  language    String
+  level       String
+
+  volunteer Volunteer @relation(fields: [volunteerId], references: [id], onDelete: Cascade)
+
+  @@unique([volunteerId, language])
+  @@index([volunteerId])
+  @@map("volunteer_languages")
 }
