@@ -11,9 +11,8 @@ const PAGE_SIZE = 10;
 
 
 export default function VolunteerListPage() {
-  const [activeView, setActiveView] = useState(() => (
-    window.location.hash === '#volunteers/map' || sessionStorage.getItem('volunteerActiveView') === 'map' ? 'map' : 'list'
-  ));
+  // Liste ve harita menüde ayrı sayfalar; hangisinin açılacağını yalnızca adres (menü seçimi) belirler.
+  const activeView = window.location.hash === '#volunteers/map' ? 'map' : 'list';
   const [volunteerData, setVolunteerData] = useState([]);
   const [totalCount, setTotalCount] = useState(0);
   const [page, setPage] = useState(1);
@@ -177,13 +176,6 @@ export default function VolunteerListPage() {
     setActiveMenuId(null);
   };
 
-  const changeActiveView = (nextView) => {
-    if (nextView === 'list') {
-      sessionStorage.removeItem('volunteerMapFocusedCity');
-    }
-    setActiveView(nextView);
-  };
-
   return (
     <div className="volunteer-page" onClick={() => setActiveMenuId(null)}>
       <Sidebar />
@@ -192,11 +184,6 @@ export default function VolunteerListPage() {
         <Navbar />
 
         <main className="volunteer-main">
-          <div className="volunteer-view-tabs" data-active-view={activeView} role="tablist" aria-label="Gönüllü görünümü">
-            <button type="button" role="tab" aria-selected={activeView === 'list'} className={activeView === 'list' ? 'active' : ''} onClick={() => changeActiveView('list')}>Gönüllü Gruplama</button>
-            <button type="button" role="tab" aria-selected={activeView === 'map'} className={activeView === 'map' ? 'active' : ''} onClick={() => changeActiveView('map')}>Gönüllü Haritası</button>
-          </div>
-
           <div key={activeView} className={`volunteer-view-panel volunteer-view-panel-${activeView}`}>
           {activeView === 'map' ? <VolunteerMapView /> : <>
 

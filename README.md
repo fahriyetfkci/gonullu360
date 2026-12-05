@@ -44,6 +44,7 @@ Backend çalışıyorsa kapatıp `npm run dev` ile yeniden başlatın. Frontend 
 ### Bu güncellemede neler var?
 
 - Menü başlıklar altında gruplandı (GENEL, GÖNÜLLÜLER, OPERASYON, İLETİŞİM, YÖNETİM)
+- Gönüllü Listesi ve Gönüllü Haritası menüde ayrı sayfalar oldu; sayfanın üstündeki liste/harita geçiş sekmeleri kaldırıldı
 - Bildirim ve İletişim sayfası (SMS / e-posta gönderimi ve gönderim geçmişi)
 - Veri Girişi altında Veri Yükle ve Verileri Görüntüle; rapor görevleri ve onay akışı
 - Gönüllü Gruplama'da Düzenle, Etkinlik Geçmişi ve Mesaj Gönder
