@@ -2,6 +2,61 @@
 
 Gönüllü 360; PostgreSQL tabanlı bir backend ve Vite ile çalışan React frontend uygulamasından oluşur.
 
+## Son güncelleme (5 Aralık 2026) — mutlaka okuyun
+
+Revize listesindeki maddeler ve arayüz düzeltmeleri **`reyhan-backend`** dalına gönderildi.
+Bu değişiklikler henüz **`main` dalına birleştirilmedi**. Görmek ve denemek için `reyhan-backend` dalına geçin.
+
+**Projeyi ilk kez indiriyorsanız:**
+
+```bash
+git clone https://github.com/fahriyetfkci/gonullu360.git
+cd gonullu360
+git switch reyhan-backend
+```
+
+**Projeyi daha önce indirdiyseniz:**
+
+```bash
+git fetch origin
+git switch reyhan-backend
+git pull
+```
+
+### Veritabanını güncelleyin (zorunlu)
+
+Bu güncellemeyle iki yeni veritabanı değişikliği (migration) geldi:
+
+- `20261127160000_operations_workspace`: veri girişi, rapor görevleri, mesajlar ve etkinlik ekleri (fotoğraf, görevli, harcama, form) için tablolar
+- `20261127170000_form_public_id`: formlar için herkese açık bağlantı kimliği
+
+Kodu çektikten sonra proje kök klasöründe şu komutları çalıştırın:
+
+```bash
+npm install
+npx prisma migrate deploy
+npx prisma generate
+```
+
+Bu adım yapılmazsa backend açılsa bile Veri Girişi, Bildirim ve İletişim ve etkinlik ekleri gibi yeni ekranlar hata verir.
+Backend çalışıyorsa kapatıp `npm run dev` ile yeniden başlatın. Frontend klasöründe de `npm install` çalıştırın.
+
+### Bu güncellemede neler var?
+
+- Menü başlıklar altında gruplandı (GENEL, GÖNÜLLÜLER, OPERASYON, İLETİŞİM, YÖNETİM)
+- Bildirim ve İletişim sayfası (SMS / e-posta gönderimi ve gönderim geçmişi)
+- Veri Girişi altında Veri Yükle ve Verileri Görüntüle; rapor görevleri ve onay akışı
+- Gönüllü Gruplama'da Düzenle, Etkinlik Geçmişi ve Mesaj Gönder
+- Etkinlik detayında Fotoğraflar, Görevliler, Harcamalar ve Formlar
+- Form Analizi'nde üç kutucuktan açılan grafikli detaylar
+- Anasayfa'ya Bekleyen İşler kartı, menüye Başvurular sayfası
+- Başvurularda sunucu tarafında durum filtresi (`GET /api/applications?status=İşlem Bekliyor`)
+
+Henüz yapılmayan: **Raporlar** sayfası (menüde görünür ama içeriği hazırlanmadı).
+
+SMS göndermek için `.env` dosyasındaki `SMS_PROVIDER_URL`, `SMS_API_KEY` ve `SMS_SENDER` alanları doldurulmalıdır.
+E-posta göndermek için de `SMTP_*` alanları doldurulmalıdır. Bu alanlar boş kalırsa gönderimler yalnızca kayıt altına alınır, kimseye iletilmez.
+
 ## Özellikler
 
 - Gönüllü ve başvuru listeleme, filtreleme, sıralama ve sayfalama
