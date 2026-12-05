@@ -226,7 +226,7 @@ export default function FormBuilderFeature() {
           </div>
           <div className="preview-canvas">
             {schema ? (
-              <FormRenderer schema={schema} preview={view === "preview"} formId={published?.formId} />
+              <FormRenderer schema={schema} preview={view === "preview"} formId={published?.publicId || published?.formId} />
             ) : (
               <div className="missing-form">Yayınlanmış bir form bulunamadı.</div>
             )}

@@ -58,13 +58,13 @@ test('form dosyası saklanır ve yalnızca yönetici tarafından indirilebilir',
   const invalidPayload = new FormData();
   invalidPayload.append('answers', JSON.stringify({ name: 'Test Kullanıcısı' }));
   invalidPayload.append('cv', new Blob(['not allowed'], { type: 'text/plain' }), 'cv.txt');
-  const invalidUpload = await fetch(`${baseUrl}/forms/${formId}/submissions`, { method: 'POST', body: invalidPayload });
+  const invalidUpload = await fetch(`${baseUrl}/forms/${created.publicId}/submissions`, { method: 'POST', body: invalidPayload });
   assert.equal(invalidUpload.status, 415);
 
   const payload = new FormData();
   payload.append('answers', JSON.stringify({ name: 'Test Kullanıcısı' }));
   payload.append('cv', new Blob(['test-pdf-content'], { type: 'application/pdf' }), 'test-cv.pdf');
-  const upload = await fetch(`${baseUrl}/forms/${formId}/submissions`, { method: 'POST', body: payload });
+  const upload = await fetch(`${baseUrl}/forms/${created.publicId}/submissions`, { method: 'POST', body: payload });
   const submitted = await upload.json();
   assert.equal(upload.status, 201);
   assert.equal(submitted.fileCount, 1);

@@ -89,7 +89,7 @@ function selectFormForEditing(form) {
   localStorage.setItem(current.draft,JSON.stringify(draft));
   storeRemote(form.id,form.revision);
   if(form.status==='published'){
-    localStorage.setItem(current.published,JSON.stringify({schema:structuredClone(schema),formId:form.id,version:form.currentVersion,publishedAt:form.publishedAt}));
+    localStorage.setItem(current.published,JSON.stringify({schema:structuredClone(schema),formId:form.id,publicId:form.publicId,version:form.currentVersion,publishedAt:form.publishedAt}));
   }else{
     localStorage.removeItem(current.published);
   }
@@ -116,7 +116,7 @@ async function publishForm(schema) {
   const previous=loadPublishedForm();
   const remote=await saveRemoteSchema(schema);
   const result=await publishFormApi(remote.id,remote.revision);
-  const published={schema:structuredClone(schema),formId:remote.id,version:result.version??(previous?.version??0)+1,publishedAt:result.publishedAt??new Date().toISOString()};
+  const published={schema:structuredClone(schema),formId:remote.id,publicId:result.publicId??previous?.publicId,version:result.version??(previous?.version??0)+1,publishedAt:result.publishedAt??new Date().toISOString()};
   localStorage.setItem(keys().published,JSON.stringify(published));
   return published;
 }

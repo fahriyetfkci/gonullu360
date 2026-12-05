@@ -37,7 +37,9 @@ router.get('/all',async(req:OrganizationRequest,res)=>{
 router.get('/',async(req:OrganizationRequest,res)=>{
   const {page,limit,skip}=pageParams(req,10); const search=String(req.query.search||''); const timeFilter=String(req.query.timeFilter||'tümü'); let createdAt:Date|undefined;
   if(timeFilter==='hafta')createdAt=new Date(Date.now()-7*86400000); if(timeFilter==='ay')createdAt=new Date(Date.now()-30*86400000);
-  const where={organizationId:req.organizationId!,...(search?{name:{contains:search,mode:'insensitive' as const}}:{}),...(createdAt?{createdAt:{gte:createdAt}}:{})};
+  // İsteğe bağlı durum filtresi (ör. "İşlem Bekliyor"); boş ya da "Tümü" ise filtre uygulanmaz.
+  const status=String(req.query.status||'').trim(); const statusFilter=status&&status!=='Tümü'?{status}:{};
+  const where={organizationId:req.organizationId!,...(search?{name:{contains:search,mode:'insensitive' as const}}:{}),...(createdAt?{createdAt:{gte:createdAt}}:{}),...statusFilter};
   const [items,total]=await Promise.all([prisma.application.findMany({where,orderBy:{id:'desc'},skip,take:limit}),prisma.application.count({where})]);
   return res.json({applications:items.map(applicationDto),pagination:{total,page,limit,totalPages:Math.ceil(total/limit)}});
 });

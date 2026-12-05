@@ -2,7 +2,9 @@ import fs from 'fs';
 import { Prisma } from '@prisma/client';
 import { NextFunction, Request, Response, Router } from 'express';
 import multer from 'multer';
+import jwt from 'jsonwebtoken';
 import { z } from 'zod';
+import { config } from '../config';
 import prisma from '../db/prisma';
 import { authMiddleware, AuthRequest, requireManager } from '../middleware/auth';
 import { formSchema } from '../schemas/form';
@@ -21,6 +23,28 @@ const parseId = (value: string | string[]) => {
   const id = Number(Array.isArray(value) ? value[0] : value);
   return Number.isInteger(id) && id > 0 ? id : null;
 };
+// Herkese açık form erişimi: publicId (CUID) ile herkes, sayısal ID ile yalnızca
+// formun kurumundaki oturum açmış yönetici erişebilir (form oluşturucu önizlemesi).
+const PUBLIC_ID_PATTERN = /^c[a-z0-9]{20,40}$/;
+function optionalManagerOrganization(req: Request) {
+  const token = req.headers.authorization?.split(' ')[1];
+  if (!token) return null;
+  try {
+    const user = jwt.verify(token, config.jwtSecret) as { role?: string; organizationId?: string };
+    return user.role === 'ADMIN' && user.organizationId ? user.organizationId : null;
+  } catch {
+    return null;
+  }
+}
+async function findPublishedForm(req: Request, rawValue: string | string[]) {
+  const value = String(Array.isArray(rawValue) ? rawValue[0] : rawValue);
+  if (PUBLIC_ID_PATTERN.test(value)) return prisma.form.findFirst({ where: { publicId: value, status: 'published' } });
+  const id = parseId(value);
+  const organizationId = optionalManagerOrganization(req);
+  if (!id || !organizationId) return null;
+  return prisma.form.findFirst({ where: { id, organizationId, status: 'published' } });
+}
+
 const validationMessage = (error: z.ZodError) => error.issues.map(issue => issue.message).join('; ');
 const pageParams = (req: AuthRequest, defaultLimit = 20) => {
   const page = Math.max(1, Math.trunc(Number(req.query.page) || 1));
@@ -78,13 +102,12 @@ function parseAnswers(value: unknown) {
 }
 
 router.get('/published/:id', async (req, res) => {
-  const id = parseId(req.params.id);
-  if (!id) return res.status(400).json({ error: 'Geçersiz form numarası' });
-  const form = await prisma.form.findFirst({ where: { id, status: 'published' } });
+  const form = await findPublishedForm(req, req.params.id);
   if (!form) return res.status(404).json({ error: 'Yayınlanmış form bulunamadı' });
+  const id = form.id;
   const version = await prisma.formVersion.findUnique({ where: { formId_version: { formId: id, version: form.currentVersion } } });
   if (!version) return res.status(404).json({ error: 'Yayınlanmış form sürümü bulunamadı' });
-  return res.json({ id, version: version.version, publishedAt: version.publishedAt, schema: version.schema });
+  return res.json({ id, publicId: form.publicId, version: version.version, publishedAt: version.publishedAt, schema: version.schema });
 });
 
 router.post('/:id/submissions', uploadSubmissionFiles, async (req, res) => {
@@ -94,10 +117,9 @@ router.post('/:id/submissions', uploadSubmissionFiles, async (req, res) => {
     return res.status(status).json({ error });
   };
 
-  const id = parseId(req.params.id);
-  if (!id) return reject(400, 'Geçersiz form numarası');
-  const form = await prisma.form.findFirst({ where: { id, status: 'published' } });
+  const form = await findPublishedForm(req, req.params.id);
   if (!form) return reject(404, 'Yayınlanmış form bulunamadı');
+  const id = form.id;
   const version = await prisma.formVersion.findUnique({ where: { formId_version: { formId: id, version: form.currentVersion } } });
   const parsed = parseSchema(version?.schema);
   if (!parsed.success) return reject(500, 'Yayınlanan form şeması geçersiz');
@@ -261,7 +283,7 @@ router.post('/', ...managerOnly, async (req: AuthRequest, res: Response) => {
       draftSchema: parsed.data as Prisma.InputJsonValue,
       createdById: req.user!.id,
     } });
-    return res.status(201).json({ id: form.id, schema: parsed.data, status: form.status, currentVersion: 0, revision: form.draftRevision });
+    return res.status(201).json({ id: form.id, publicId: form.publicId, schema: parsed.data, status: form.status, currentVersion: 0, revision: form.draftRevision });
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') return res.status(409).json({ error: 'Bu form daha önce oluşturulmuş' });
     throw error;
@@ -310,7 +332,7 @@ router.post('/:id/publish', ...managerOnly, async (req: AuthRequest, res: Respon
       const nextVersion = form.currentVersion + 1;
       const published = await tx.formVersion.create({ data: { formId: id, version: nextVersion, schema: form.draftSchema as Prisma.InputJsonValue, publishedById: req.user!.id } });
       await tx.form.update({ where: { id }, data: { status: 'published', currentVersion: nextVersion, publishedAt: published.publishedAt } });
-      return { version: nextVersion, schema: parsed.data, publishedAt: published.publishedAt };
+      return { version: nextVersion, schema: parsed.data, publishedAt: published.publishedAt, publicId: form.publicId };
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
     if (!result) return res.status(404).json({ error: 'Form bulunamadı' });
     return res.json({ id, status: 'published', ...result });

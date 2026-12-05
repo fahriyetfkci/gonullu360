@@ -43,7 +43,7 @@ model User {
   emailNotifications  Boolean   @default(true) @map("email_notifications")
   systemNotifications Boolean   @default(true) @map("system_notifications")
   createdAt           DateTime  @default(now()) @map("created_at")
-  updatedAt           DateTime  @updatedAt @map("updated_at")
+  updatedAt           DateTime  @default(now()) @updatedAt @map("updated_at")
 
   organization            Organization             @relation(fields: [organizationId], references: [id])
   notifications           Notification[]
@@ -105,6 +105,9 @@ model Organization {
   applications  Application[]
   notifications Notification[]
   eventGroups   EventGroup[]
+  dataUploads   DataUpload[]
+  reportTasks   ReportTask[]
+  sentMessages  SentMessage[]
 
   @@map("organizations")
 }
@@ -207,12 +210,14 @@ model Event {
   createdBy        User?                  @relation("EventCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   registrationForm Form?                  @relation(fields: [registrationFormId], references: [id], onDelete: SetNull)
   groups           EventGroupAssignment[]
+  extras           EventExtra[]
 
   @@unique([organizationId, slug])
   @@index([date])
   @@index([completed, date])
   @@index([organizationId, date])
   @@index([organizationId, completed, date])
+  @@index([organizationId, status, startsAt])
   @@map("events")
 }
 
@@ -405,6 +410,8 @@ model EducationInstitutionStat {
 
 model Form {
   id             Int       @id @default(autoincrement())
+  // Herkese açık form bağlantılarında kullanılan, tahmin edilemeyen kimlik
+  publicId       String    @unique @default(cuid()) @map("public_id")
   clientFormId   String    @map("client_form_id")
   organizationId String    @map("organization_id")
   title          String
@@ -478,4 +485,91 @@ model FormSubmissionFile {
 
   @@index([submissionId])
   @@map("form_submission_files")
+}
+
+// Veri Girişi: toplu yüklenen CSV / Excel dosyaları (içerik ayrıştırılmış olarak saklanır)
+model DataUpload {
+  id             Int       @id @default(autoincrement())
+  organizationId String    @map("organization_id")
+  uploadedById   String?   @map("uploaded_by_id")
+  fileName       String    @map("file_name")
+  size           Int       @default(0)
+  status         String    @default("pending")
+  rowCount       Int       @default(0) @map("row_count")
+  columns        Json      @default("[]")
+  rows           Json      @default("[]")
+  note           String?
+  reviewedAt     DateTime? @map("reviewed_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, status, createdAt])
+  @@map("data_uploads")
+}
+
+// Veri Girişi: dönemsel rapor görevleri
+model ReportTask {
+  id             Int       @id @default(autoincrement())
+  organizationId String    @map("organization_id")
+  title          String
+  region         String?
+  period         String?
+  responsible    String?
+  dueDate        DateTime? @map("due_date") @db.Date
+  status         String    @default("todo")
+  summary        String?
+  submittedAt    DateTime? @map("submitted_at")
+  approvedAt     DateTime? @map("approved_at")
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, status, dueDate])
+  @@map("report_tasks")
+}
+
+// Bildirim ve İletişim: SMS / e-posta gönderimleri
+model SentMessage {
+  id             Int       @id @default(autoincrement())
+  organizationId String    @map("organization_id")
+  createdById    String?   @map("created_by_id")
+  channel        String
+  recipientType  String    @map("recipient_type")
+  recipientLabel String    @map("recipient_label")
+  recipientQuery Json      @default("{}") @map("recipient_query")
+  recipientCount Int       @default(0) @map("recipient_count")
+  subject        String?
+  message        String
+  eventName      String?   @map("event_name")
+  smsCount       Int       @default(0) @map("sms_count")
+  status         String    @default("SCHEDULED")
+  scheduledAt    DateTime? @map("scheduled_at")
+  sentAt         DateTime? @map("sent_at")
+  deliveredCount Int       @default(0) @map("delivered_count")
+  failedCount    Int       @default(0) @map("failed_count")
+  error          String?
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, createdAt])
+  @@index([status, scheduledAt])
+  @@map("sent_messages")
+}
+
+// Etkinlik ekleri: fotoğraflar, görevliler, harcamalar, bağlı formlar
+model EventExtra {
+  id         Int      @id @default(autoincrement())
+  eventId    Int      @map("event_id")
+  kind       String
+  data       Json     @default("{}")
+  storageKey String?  @map("storage_key")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  event Event @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@index([eventId, kind, createdAt])
+  @@map("event_extras")
 }

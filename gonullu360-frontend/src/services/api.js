@@ -109,9 +109,16 @@ export const getDashboardRange = async (startYear, endYear) => {
   const response = await axios.get(`${API_URL}/dashboard/range${query ? `?${query}` : ''}`);
   return response.data;
 };
-export const getApplications = async (page = 1, limit = 50, search = '', timeFilter = 'tümü') => {
-  const response = await axios.get(`${API_URL}/applications?page=${page}&limit=${limit}&search=${search}&timeFilter=${timeFilter}`);
+export const getApplications = async (page = 1, limit = 50, search = '', timeFilter = 'tümü', status = '') => {
+  const statusQuery = status ? `&status=${encodeURIComponent(status)}` : '';
+  const response = await axios.get(`${API_URL}/applications?page=${page}&limit=${limit}&search=${search}&timeFilter=${timeFilter}${statusQuery}`);
   return response.data;
+};
+
+// Belirli durumdaki toplam başvuru sayısı (yalnızca sayfa toplamı okunur, liste indirilmez).
+export const countApplications = async (status = '') => {
+  const data = await getApplications(1, 1, '', 'tümü', status);
+  return data?.pagination?.total ?? 0;
 };
 
 export const getGroupedVolunteers = async (params = {}) => {
@@ -268,3 +275,38 @@ export const uploadEventPoster = async file => {
   formData.append('poster', file);
   return (await axios.post(`${API_URL}/events/poster`, formData)).data.data;
 };
+
+// Bildirim ve İletişim sayfası: gönderim kaydını yöneticinin bildirimlerine ekler.
+export const createNotification = async message => (await axios.post(`${API_URL}/notifications`, { message })).data;
+
+// ---------------- Veri Girişi ----------------
+export const getDataUploadsApi = async () => (await axios.get(`${API_URL}/data-entry/uploads`)).data.uploads;
+export const getDataUploadDetail = async id => (await axios.get(`${API_URL}/data-entry/uploads/${id}`)).data;
+export const uploadDataFile = async file => {
+  const formData = new FormData();
+  formData.append('file', file);
+  return (await axios.post(`${API_URL}/data-entry/uploads`, formData)).data;
+};
+export const updateDataUploadApi = async (id, patch) => (await axios.patch(`${API_URL}/data-entry/uploads/${id}`, patch)).data;
+export const deleteDataUploadApi = async id => (await axios.delete(`${API_URL}/data-entry/uploads/${id}`)).data;
+export const getReportTasksApi = async () => (await axios.get(`${API_URL}/data-entry/report-tasks`)).data.tasks;
+export const createReportTaskApi = async task => (await axios.post(`${API_URL}/data-entry/report-tasks`, task)).data;
+export const updateReportTaskApi = async (id, patch) => (await axios.patch(`${API_URL}/data-entry/report-tasks/${id}`, patch)).data;
+export const deleteReportTaskApi = async id => (await axios.delete(`${API_URL}/data-entry/report-tasks/${id}`)).data;
+
+// ---------------- Bildirim ve İletişim ----------------
+export const getMessagesApi = async () => (await axios.get(`${API_URL}/messages`)).data.messages;
+export const sendMessageApi = async payload => (await axios.post(`${API_URL}/messages`, payload)).data;
+export const getMessageRecipients = async params => (await axios.get(`${API_URL}/messages/recipients`, { params })).data;
+export const getMessageProviders = async () => (await axios.get(`${API_URL}/messages/providers`)).data;
+
+// ---------------- Etkinlik ekleri ----------------
+export const getEventExtrasApi = async (eventId, kind) => (await axios.get(`${API_URL}/event-extras/${eventId}/${kind}`)).data.items;
+export const createEventExtraApi = async (eventId, kind, data) => (await axios.post(`${API_URL}/event-extras/${eventId}/${kind}`, data)).data;
+export const deleteEventExtraApi = async (eventId, kind, id) => (await axios.delete(`${API_URL}/event-extras/${eventId}/${kind}/${id}`)).data;
+export const uploadEventPhoto = async (eventId, file, fileName) => {
+  const formData = new FormData();
+  formData.append('photo', file, fileName);
+  return (await axios.post(`${API_URL}/event-extras/${eventId}/photos`, formData)).data;
+};
+export const getEventPhotoBlob = async fileUrl => (await axios.get(`${API_URL}${fileUrl}`, { responseType: 'blob' })).data;

@@ -1,0 +1,81 @@
+/* Form Analizi: tıklanabilir özet kutucukları ve detaylı analiz bölümü */
+.form-analysis-summary article.form-analysis-summary__clickable {
+  position: relative;
+  cursor: pointer;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+}
+
+.form-analysis-summary article.form-analysis-summary__clickable::after {
+  content: "Detaylı analiz →";
+  position: absolute;
+  top: 14px;
+  right: 16px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #08b485;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+.form-analysis-summary article.form-analysis-summary__clickable:hover,
+.form-analysis-summary article.form-analysis-summary__clickable:focus-visible {
+  border-color: #9fdcc9;
+  box-shadow: 0 10px 24px rgba(8, 180, 133, 0.12);
+  transform: translateY(-2px);
+  outline: none;
+}
+
+.form-analysis-summary article.form-analysis-summary__clickable:hover::after,
+.form-analysis-summary article.form-analysis-summary__clickable:focus-visible::after { opacity: 1; }
+
+.form-analysis-summary article.form-analysis-summary__clickable.active {
+  border-color: #08b485;
+  box-shadow: 0 0 0 3px rgba(8, 180, 133, 0.15);
+}
+
+.form-analysis-summary article.form-analysis-summary__clickable.active::after { content: "Seçili"; opacity: 1; }
+
+.form-analysis-detail { margin-top: 4px; }
+
+.form-analysis-detail__header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 8px 0 16px;
+}
+
+.form-analysis-detail__header h2 { margin: 0; font-size: 19px; color: #233142; }
+.form-analysis-detail__header p { margin: 4px 0 0; font-size: 13px; color: #8995a5; }
+
+.form-analysis-select {
+  max-width: 280px;
+  padding: 8px 10px;
+  border: 1px solid #dfe4ea;
+  border-radius: 8px;
+  background: #fff;
+  color: #374151;
+  font: inherit;
+  font-size: 13px;
+}
+
+.form-analysis-questions { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
+
+.form-analysis-question {
+  padding: 14px 16px;
+  border: 1px solid #edf0f2;
+  border-radius: 12px;
+  background: #fbfcfd;
+}
+
+.form-analysis-question__head { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 8px; font-size: 13px; }
+.form-analysis-question__head strong { color: #233142; }
+.form-analysis-question__head span { color: #8995a5; font-size: 12px; white-space: nowrap; }
+
+.form-analysis-progress { height: 10px; border-radius: 6px; background: #edf0f2; overflow: hidden; margin-top: 6px; }
+.form-analysis-progress i { display: block; height: 100%; border-radius: 6px; background: #08b485; }
+
+@media (max-width: 720px) {
+  .form-analysis-detail__header { flex-direction: column; align-items: stretch; }
+  .form-analysis-questions { grid-template-columns: 1fr; }
+}

@@ -2,6 +2,8 @@ import React, { useRef, useState } from "react";
 import Sidebar from "../components/Sidebar";
 import Navbar from "../components/Navbar";
 import "./DataEntryPage.css";
+import "./DataEntryExtras.css";
+import { addDataUpload, errorMessage } from "../services/localStore";
 
 export default function DataEntryPage() {
   const fileInputRef = useRef(null);
@@ -9,6 +11,8 @@ export default function DataEntryPage() {
   const [selectedFile, setSelectedFile] = useState(null);
   const [error, setError] = useState("");
   const [isDragging, setIsDragging] = useState(false);
+  const [isSending, setIsSending] = useState(false);
+  const [sendResult, setSendResult] = useState(null);
 
   const allowedExtensions = ["csv", "xlsx", "xls"];
 
@@ -44,6 +48,8 @@ export default function DataEntryPage() {
   };
 
   const handleUploadAreaKeyDown = (event) => {
+    // İçerideki "×" butonunda Enter'a basılınca dosya penceresi açılmasın.
+    if (event.target !== event.currentTarget) return;
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
       fileInputRef.current?.click();
@@ -62,6 +68,8 @@ export default function DataEntryPage() {
 
   const handleDragLeave = (event) => {
     event.preventDefault();
+    // Alanın içindeki yazı/simge üzerinden geçerken vurgulama titremesin.
+    if (event.currentTarget.contains(event.relatedTarget)) return;
     setIsDragging(false);
   };
 
@@ -84,6 +92,25 @@ export default function DataEntryPage() {
     }
   };
 
+  // Seçilen dosya gönderildiğinde içeriği okunur ve onaya gönderilir.
+  const handleSend = async () => {
+    if (!selectedFile) return;
+    setIsSending(true);
+    setError("");
+    setSendResult(null);
+    try {
+      // Dosya sunucuya gönderilir; içerik sunucuda okunup onaya alınır.
+      const upload = await addDataUpload(selectedFile);
+      setSendResult({ fileName: upload.fileName, rowCount: upload.rowCount, note: upload.note });
+      setSelectedFile(null);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    } catch (sendError) {
+      setError(errorMessage(sendError, "Dosya gönderilemedi."));
+    } finally {
+      setIsSending(false);
+    }
+  };
+
   return (
     <div className="data-entry-page">
       <Sidebar />
@@ -97,7 +124,7 @@ export default function DataEntryPage() {
           <p className="data-entry-description">
             Bu alana gönüllü listenizi
             <br />
-            (Csv. Xcxl. Formatında) yükleyebilirsiniz.
+            (CSV, XLSX veya XLS formatında) yükleyebilirsiniz.
           </p>
 
           <input
@@ -156,6 +183,27 @@ export default function DataEntryPage() {
               </p>
             )}
           </div>
+
+          {selectedFile && (
+            <button
+              type="button"
+              className="data-entry-send-button"
+              onClick={handleSend}
+              disabled={isSending}
+            >
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 3 10 14" /><path d="m21 3-7 18-4-7-7-4 18-7Z" /></svg>
+              {isSending ? "Gönderiliyor…" : "Gönder"}
+            </button>
+          )}
+
+          {sendResult && (
+            <div className="data-entry-send-result" role="status">
+              <strong>{sendResult.fileName}</strong> onaya gönderildi
+              {sendResult.rowCount ? ` (${sendResult.rowCount} kayıt)` : ""}.
+              {sendResult.note && <small>{sendResult.note}</small>}
+              <a href="#data-entry/records">Verileri görüntüle →</a>
+            </div>
+          )}
 
           <a
             className="data-entry-example-button"

@@ -1,5 +1,6 @@
 import { getVolunteers } from '../services/api';
 import React, { useEffect, useState } from 'react';
+import { EditVolunteerDialog, EventHistoryDialog, SendMessageDialog } from './VolunteerActionDialogs';
 
 const PAGE_SIZE = 10;
 
@@ -24,6 +25,7 @@ export default function VolunteerList({
   const [selectedAge, setSelectedAge] = useState('');
   const [activeMenu, setActiveMenu] = useState(null);
   const [menuPosition, setMenuPosition] = useState(null);
+  const [actionDialog, setActionDialog] = useState(null);
 
   useEffect(() => {
     const fetchVolunteers = async () => {
@@ -495,6 +497,9 @@ export default function VolunteerList({
                               localStorage.setItem('selectedVolunteerId', String(volunteer.id));
                               window.location.hash = `#profile/${volunteer.id}`;
                             }
+                            if (action === 'Düzenle') setActionDialog({ type: 'edit', volunteer });
+                            if (action === 'Etkinlik Geçmişi') setActionDialog({ type: 'history', volunteer });
+                            if (action === 'Mesaj Gönder') setActionDialog({ type: 'message', volunteer });
                             setActiveMenu(null);
                           }}
                           style={{
@@ -557,6 +562,20 @@ export default function VolunteerList({
           </div>
         )}
       </div>
+
+      {actionDialog?.type === 'edit' && (
+        <EditVolunteerDialog
+          volunteer={actionDialog.volunteer}
+          cities={cities}
+          onClose={() => setActionDialog(null)}
+          onSaved={(updated) => {
+            setVolunteers((current) => current.map((item) => (item.id === updated.id ? { ...item, ...updated } : item)));
+            setActionDialog(null);
+          }}
+        />
+      )}
+      {actionDialog?.type === 'history' && <EventHistoryDialog volunteer={actionDialog.volunteer} onClose={() => setActionDialog(null)} />}
+      {actionDialog?.type === 'message' && <SendMessageDialog volunteer={actionDialog.volunteer} onClose={() => setActionDialog(null)} />}
     </div>
   );
 }

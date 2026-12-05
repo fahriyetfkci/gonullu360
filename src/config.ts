@@ -31,6 +31,10 @@ const envSchema = z.object({
   EMAIL_VERIFY_TOKEN_TTL: z.coerce.number().int().positive().default(86400),
   EDUCATION_SYNC_ENABLED: z.enum(['true', 'false']).default('true'),
   EDUCATION_SYNC_INTERVAL_HOURS: z.coerce.number().int().positive().default(336),
+  SMS_PROVIDER_URL: z.string().url().optional(),
+  SMS_API_KEY: z.string().optional(),
+  SMS_SENDER: z.string().optional(),
+  EVENT_PHOTO_DIR: z.string().min(1).default('storage/event-photos'),
 });
 
 const parsed = envSchema.safeParse(process.env);
@@ -89,4 +93,11 @@ export const config = {
     password: env.SMTP_PASSWORD,
     from: env.SMTP_FROM,
   },
+  // Bildirim ve İletişim: SMS sağlayıcısı (tanımlı değilse gönderimler yalnızca kayıt altına alınır)
+  sms: {
+    providerUrl: env.SMS_PROVIDER_URL,
+    apiKey: env.SMS_API_KEY,
+    sender: env.SMS_SENDER,
+  },
+  eventPhotoDir: env.EVENT_PHOTO_DIR,
 };

@@ -12,7 +12,7 @@ const PAGE_SIZE = 10;
 
 export default function VolunteerListPage() {
   const [activeView, setActiveView] = useState(() => (
-    sessionStorage.getItem('volunteerActiveView') === 'map' ? 'map' : 'list'
+    window.location.hash === '#volunteers/map' || sessionStorage.getItem('volunteerActiveView') === 'map' ? 'map' : 'list'
   ));
   const [volunteerData, setVolunteerData] = useState([]);
   const [totalCount, setTotalCount] = useState(0);

@@ -260,12 +260,18 @@ test('form taslağı oluşturulur, yayınlanır ve cevap kabul eder', { skip: !h
   assert.equal(publishResponse.status, 200);
   assert.equal(published.version, 1);
 
-  const invalidSubmissionResponse = await fetch(`${baseUrl}/forms/${created.id}/submissions`, {
+  assert.match(created.publicId, /^c[a-z0-9]{20,40}$/);
+  const anonymousNumericResponse = await fetch(`${baseUrl}/forms/published/${created.id}`);
+  assert.equal(anonymousNumericResponse.status, 404);
+  const publicFormResponse = await fetch(`${baseUrl}/forms/published/${created.publicId}`);
+  assert.equal(publicFormResponse.status, 200);
+
+  const invalidSubmissionResponse = await fetch(`${baseUrl}/forms/${created.publicId}/submissions`, {
     method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ answers: {} }),
   });
   assert.equal(invalidSubmissionResponse.status, 400);
 
-  const submissionResponse = await fetch(`${baseUrl}/forms/${created.id}/submissions`, {
+  const submissionResponse = await fetch(`${baseUrl}/forms/${created.publicId}/submissions`, {
     method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ answers: { name: 'Test Kullanıcısı' } }),
   });
   assert.equal(submissionResponse.status, 201);

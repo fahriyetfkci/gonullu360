@@ -1,0 +1,44 @@
+/* Veri Girişi sayfasına eklenen "Gönder" butonu ve sonuç mesajı */
+.data-entry-send-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 140px;
+  margin: 4px 0 18px;
+  padding: 10px 22px;
+  border: none;
+  border-radius: 8px;
+  background-color: #0f9f8a;
+  color: #ffffff;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(15, 159, 138, 0.25);
+  transition: background-color 0.2s ease, transform 0.1s ease;
+}
+
+.data-entry-send-button:hover:not(:disabled) { background-color: #0c8c79; }
+.data-entry-send-button:active:not(:disabled) { transform: translateY(1px); }
+.data-entry-send-button:disabled { opacity: 0.6; cursor: wait; }
+.data-entry-send-button:focus-visible { outline: 3px solid rgba(15, 159, 138, 0.35); outline-offset: 2px; }
+
+.data-entry-send-result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  max-width: 520px;
+  margin: 0 0 18px;
+  padding: 12px 18px;
+  border-radius: 8px;
+  background: #ecfbf4;
+  color: #047857;
+  font-size: 14px;
+  text-align: center;
+}
+
+.data-entry-send-result small { color: #6b7280; font-size: 12px; }
+.data-entry-send-result a { color: #0f8f7a; font-weight: 600; text-decoration: none; }
+.data-entry-send-result a:hover { text-decoration: underline; }

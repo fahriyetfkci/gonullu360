@@ -71,7 +71,7 @@ export const openApiDocument = {
     },
     '/volunteers/{id}/educations/{educationId}': { delete: { tags: ['Volunteers'], summary: 'Eğitim kaydını siler', security: bearer, parameters: [id('Gönüllü numarası'), { name: 'educationId', in: 'path', required: true, schema: { type: 'integer' } }], responses: { '200': { description: 'Silindi' } } } },
     '/applications': {
-      get: { tags: ['Applications'], summary: 'Başvuruları sayfalı getirir', parameters: [...pages, { name: 'search', in: 'query', schema: { type: 'string' } }, { name: 'timeFilter', in: 'query', schema: { type: 'string', enum: ['tümü', 'hafta', 'ay'] } }], responses: { '200': { description: 'Başvuru listesi' } } },
+      get: { tags: ['Applications'], summary: 'Başvuruları sayfalı getirir', parameters: [...pages, { name: 'search', in: 'query', schema: { type: 'string' } }, { name: 'timeFilter', in: 'query', schema: { type: 'string', enum: ['tümü', 'hafta', 'ay'] } }, { name: 'status', in: 'query', schema: { type: 'string', enum: ['İşlem Bekliyor', 'Reddedildi', 'Aktif Gönüllü'] } }], responses: { '200': { description: 'Başvuru listesi' } } },
       post: { tags: ['Applications'], summary: 'Başvuru oluşturur', requestBody: jsonBody({ $ref: '#/components/schemas/ApplicationInput' }), responses: { '201': { description: 'Başvuru oluşturuldu' } } },
     },
     '/applications/all': { get: { tags: ['Applications'], summary: 'Başvuru ve aktif gönüllüleri sayfalı getirir', parameters: pages, responses: { '200': { description: 'Birleşik liste' } } } },

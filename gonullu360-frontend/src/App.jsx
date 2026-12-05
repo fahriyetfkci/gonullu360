@@ -15,6 +15,10 @@ const DataEntryPage = lazy(() => import('./pages/DataEntryPage'));
 const SettingsPage = lazy(() => import('./features/settings/SettingsPage'));
 const ProfileEditPage = lazy(() => import('./features/settings/ProfileEditPage'));
 const NotificationSettingsPage = lazy(() => import('./features/settings/NotificationSettingsPage'));
+const DataRecordsPage = lazy(() => import('./pages/DataRecordsPage'));
+const ApplicationsPage = lazy(() => import('./pages/ApplicationsPage'));
+const CommunicationPage = lazy(() => import('./pages/CommunicationPage'));
+const UsersPage = lazy(() => import('./pages/UsersPage'));
 
 const PageLoading = () => <div style={{minHeight:'100vh',display:'grid',placeItems:'center',color:'#7f8b92'}}>Yükleniyor…</div>;
 
@@ -22,7 +26,7 @@ function App() {
   const getCurrentPage = () => {
     const pageFromHash = window.location.hash.replace("#", "");
 
-    if (pageFromHash === "volunteers") {
+    if (pageFromHash === "volunteers" || pageFromHash === "volunteers/map") {
       return "volunteers";
     }
 
@@ -50,6 +54,11 @@ function App() {
       return "data-entry";
     }
 
+    if (pageFromHash === "data-entry/records") return "data-entry-records";
+    if (pageFromHash === "applications") return "applications";
+    if (pageFromHash === "notifications") return "notifications";
+    if (pageFromHash === "users") return "users";
+
     if (pageFromHash === "settings/profile-edit") return "settings-profile-edit";
     if (pageFromHash === "settings/notifications") return "settings-notifications";
     if (pageFromHash === "settings") return "settings";
@@ -58,11 +67,13 @@ function App() {
   };
 
   const [currentPage, setCurrentPage] = useState(getCurrentPage());
+  const [routeHash, setRouteHash] = useState(window.location.hash);
   const { status } = useAuth();
 
   useEffect(() => {
     const handleHashChange = () => {
       setCurrentPage(getCurrentPage());
+      setRouteHash(window.location.hash);
     };
 
     window.addEventListener("hashchange", handleHashChange);
@@ -78,7 +89,8 @@ function App() {
   let page;
 
   if (currentPage === "volunteers") {
-    page = <VolunteerListPage />;
+    // Menüden Liste/Harita arasında geçişte sayfanın doğru sekmeyle açılması için yeniden oluşturulur.
+    page = <VolunteerListPage key={routeHash === "#volunteers/map" ? "map" : "list"} />;
   }
 
   if (currentPage === "profile") {
@@ -113,6 +125,10 @@ function App() {
   if (currentPage === "settings") page = <SettingsPage />;
   if (currentPage === "settings-profile-edit") page = <ProfileEditPage />;
   if (currentPage === "settings-notifications") page = <NotificationSettingsPage />;
+  if (currentPage === "data-entry-records") page = <DataRecordsPage />;
+  if (currentPage === "applications") page = <ApplicationsPage />;
+  if (currentPage === "notifications") page = <CommunicationPage />;
+  if (currentPage === "users") page = <UsersPage />;
 
   page ??= <Dashboard />;
   return <Suspense fallback={<PageLoading />}>{page}</Suspense>;

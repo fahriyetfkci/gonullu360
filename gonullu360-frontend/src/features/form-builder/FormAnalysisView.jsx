@@ -14,6 +14,8 @@ import {
   YAxis,
 } from "recharts";
 import { getFormAnalytics } from "../../services/api";
+import FormAnalysisDetail from "./FormAnalysisDetail";
+import "./form-analysis-detail.css";
 
 const FIELD_LABELS = {
   full_name: "Ad Soyad",
@@ -39,6 +41,20 @@ export default function FormAnalysisView({ onBack }) {
   const [analytics, setAnalytics] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [detailMetric, setDetailMetric] = useState(null);
+  const detailCardProps = metric => ({
+    className: `form-analysis-summary__clickable ${detailMetric === metric ? "active" : ""}`,
+    role: "button",
+    tabIndex: 0,
+    "aria-pressed": detailMetric === metric,
+    onClick: () => setDetailMetric(current => (current === metric ? null : metric)),
+    onKeyDown: event => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        setDetailMetric(current => (current === metric ? null : metric));
+      }
+    },
+  });
 
   useEffect(() => {
     let active = true;
@@ -71,13 +87,15 @@ export default function FormAnalysisView({ onBack }) {
       {error && <p className="forms-management-error" role="alert">{error}</p>}
       {analytics && <>
         <section className="form-analysis-summary" aria-label="Form analiz özeti">
-          <article><span>Toplam Form</span><strong>{analytics.summary.totalForms}</strong><small>{analytics.summary.publishedForms} yayında · {analytics.summary.draftForms} taslak</small></article>
-          <article><span>Toplam Yanıt</span><strong>{analytics.summary.totalSubmissions}</strong><small>Tüm formlardan gelen cevaplar</small></article>
-          <article><span>Son 30 Gün</span><strong>{analytics.summary.submissionsLast30Days}</strong><small>Yeni form yanıtı</small></article>
+          <article {...detailCardProps("forms")}><span>Toplam Form</span><strong>{analytics.summary.totalForms}</strong><small>{analytics.summary.publishedForms} yayında · {analytics.summary.draftForms} taslak</small></article>
+          <article {...detailCardProps("responses")}><span>Toplam Yanıt</span><strong>{analytics.summary.totalSubmissions}</strong><small>Tüm formlardan gelen cevaplar</small></article>
+          <article {...detailCardProps("last30")}><span>Son 30 Gün</span><strong>{analytics.summary.submissionsLast30Days}</strong><small>Yeni form yanıtı</small></article>
           <article><span>Form Başına Ortalama</span><strong>{analytics.summary.averageResponsesPerPublishedForm}</strong><small>Yayımlanmış form başına yanıt</small></article>
         </section>
 
-        <section className="form-analysis-grid">
+        {detailMetric && <FormAnalysisDetail key={detailMetric} metric={detailMetric} analytics={analytics} onClose={() => setDetailMetric(null)} />}
+
+        {!detailMetric && <section className="form-analysis-grid">
           <article className="form-analysis-card form-analysis-card--wide">
             <div className="form-analysis-card__heading"><div><h2>Yanıt Eğilimi</h2><p>Son 12 ayda alınan form yanıtları</p></div></div>
             {!hasMonthlyResponses ? <EmptyChart>Son 12 ay için yanıt verisi bulunmuyor.</EmptyChart> : <ResponsiveContainer width="100%" height={270}>
@@ -115,7 +133,7 @@ export default function FormAnalysisView({ onBack }) {
               </BarChart>
             </ResponsiveContainer>}
           </article>
-        </section>
+        </section>}
       </>}
     </main>
   );

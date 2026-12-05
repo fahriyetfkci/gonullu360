@@ -12,6 +12,10 @@ import applicationRoutes from './routes/applications';
 import formRoutes from './routes/forms';
 import eventRoutes from './routes/events';
 import accountRoutes from './routes/account';
+import dataEntryRoutes from './routes/dataEntry';
+import messageRoutes from './routes/messages';
+import eventExtraRoutes from './routes/eventExtras';
+import { startScheduledMessageWorker } from './services/messagingService';
 import { config } from './config';
 import prisma from './db/prisma';
 import { hashPassword } from './security/password';
@@ -73,6 +77,9 @@ app.use('/api/applications', applicationRoutes);
 app.use('/api/forms', formRoutes);
 app.use('/api/events', eventRoutes);
 app.use('/api/account', accountRoutes);
+app.use('/api/data-entry', dataEntryRoutes);
+app.use('/api/messages', messageRoutes);
+app.use('/api/event-extras', eventExtraRoutes);
 app.use(notFoundHandler);
 app.use(errorHandler);
 
@@ -80,6 +87,7 @@ if (require.main === module) {
   prepareDatabase()
     .then(() => {
       const stopEducationStatsScheduler = startEducationStatsScheduler();
+      const stopScheduledMessageWorker = startScheduledMessageWorker();
       const server = app.listen(PORT, (listenError?: Error) => {
         if (listenError) {
           logger.error('server.listen_failed', { port: PORT, error: listenError.message });
@@ -91,6 +99,7 @@ if (require.main === module) {
       const shutdown = (signal: 'SIGTERM' | 'SIGINT') => {
         logger.info('server.stopping', { signal });
         stopEducationStatsScheduler();
+        stopScheduledMessageWorker();
         server.close(() => { void Promise.all([prisma.$disconnect(), disconnectRedis()]).finally(() => process.exit(0)); });
       };
       process.once('SIGTERM', () => shutdown('SIGTERM'));
