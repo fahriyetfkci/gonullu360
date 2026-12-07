@@ -101,7 +101,7 @@ export default function SettingsPage() {
                 <option value="en">English</option>
               </select>
             </div>
-            <button className="settings-row" type="button"><SettingsIcon name="shield" /><span>Güvenlik &amp; Yedekleme</span></button>
+            <a className="settings-row" href="#security"><SettingsIcon name="shield" /><span>Güvenlik &amp; Yedekleme</span></a>
             <a className="settings-row" href="#settings/notifications"><SettingsIcon name="bell" /><span>Bildirim Ayarları</span></a>
             <button className="settings-row" type="button"><SettingsIcon name="integration" /><span>API ve Entegrasyon Ayarları</span></button>
           </section>

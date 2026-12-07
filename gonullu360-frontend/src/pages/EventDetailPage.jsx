@@ -5,6 +5,7 @@ import { getEventDetail, getEventReport, saveEventNotes, saveEventReport, setEve
 import './EventDetailPage.css';
 import './EventPosterThemes.css';
 import './EventVolunteersDialog.css';
+import EventExtrasDialog from './EventExtrasDialogs';
 
 const formatDate = value => new Intl.DateTimeFormat('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(value));
 
@@ -61,6 +62,7 @@ export default function EventDetailPage() {
   const [message, setMessage] = useState('');
   const [reportOpen, setReportOpen] = useState(false);
   const [volunteersOpen, setVolunteersOpen] = useState(false);
+  const [extraDialog, setExtraDialog] = useState(null);
   const timer = useRef();
   const id = window.location.hash.match(/^#events\/(\d+)/)?.[1];
 
@@ -112,7 +114,7 @@ export default function EventDetailPage() {
           <div className="event-action-grid">
             <button type="button" onClick={() => setReportOpen(true)}>Etkinlik Raporu</button>
             <button type="button" onClick={() => setVolunteersOpen(true)}>Gönüllüler</button>
-            {['Fotoğraflar', 'Görevliler', 'Harcamalar', 'Formlar'].map(label => <button type="button" key={label}>{label}</button>)}
+            {['Fotoğraflar', 'Görevliler', 'Harcamalar', 'Formlar'].map(label => <button type="button" key={label} onClick={() => setExtraDialog(label)}>{label}</button>)}
           </div>
         </section>
 
@@ -143,6 +145,7 @@ export default function EventDetailPage() {
         </aside>
         {reportOpen && <EventReportDialog event={event} onClose={() => setReportOpen(false)} />}
         {volunteersOpen && <EventVolunteersDialog event={event} onClose={() => setVolunteersOpen(false)} />}
+        {extraDialog && <EventExtrasDialog type={extraDialog} event={event} onClose={() => setExtraDialog(null)} />}
       </main>}
     </div>
   </div>;
@@ -189,13 +192,20 @@ function EventReportDialog({ event, onClose }) {
   useEffect(() => {
     const closeOnEscape = keyboardEvent => keyboardEvent.key === 'Escape' && onClose();
     window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [onClose]);
+
+  // Rapor yalnızca etkinlik değişince yüklenir; sayfa yenilenince yazılanlar silinmez.
+  useEffect(() => {
+    let active = true;
     getEventReport(event.id).then(result => {
+      if (!active) return;
       setReport({ ...emptyReport, ...result.report });
       setReportEvent(result.event);
       setState('ready');
-    }).catch(() => { setFeedback('Rapor bilgileri alınamadı.'); setState('error'); });
-    return () => window.removeEventListener('keydown', closeOnEscape);
-  }, [event.id, onClose]);
+    }).catch(() => { if (active) { setFeedback('Rapor bilgileri alınamadı.'); setState('error'); } });
+    return () => { active = false; };
+  }, [event.id]);
 
   const update = (field, value) => setReport(current => ({ ...current, [field]: value }));
   const submit = async submitEvent => {

@@ -2,12 +2,68 @@
 
 Gönüllü 360; PostgreSQL tabanlı bir backend ve Vite ile çalışan React frontend uygulamasından oluşur.
 
+## Son güncelleme (5 Aralık 2026) — mutlaka okuyun
+
+Revize listesindeki maddeler ve arayüz düzeltmeleri **`reyhan-backend`** dalına gönderildi.
+Bu değişiklikler henüz **`main` dalına birleştirilmedi**. Görmek ve denemek için `reyhan-backend` dalına geçin.
+
+**Projeyi ilk kez indiriyorsanız:**
+
+```bash
+git clone https://github.com/fahriyetfkci/gonullu360.git
+cd gonullu360
+git switch reyhan-backend
+```
+
+**Projeyi daha önce indirdiyseniz:**
+
+```bash
+git fetch origin
+git switch reyhan-backend
+git pull
+```
+
+### Veritabanını güncelleyin (zorunlu)
+
+Bu güncellemeyle iki yeni veritabanı değişikliği (migration) geldi:
+
+- `20261127160000_operations_workspace`: veri girişi, rapor görevleri, mesajlar ve etkinlik ekleri (fotoğraf, görevli, harcama, form) için tablolar
+- `20261127170000_form_public_id`: formlar için herkese açık bağlantı kimliği
+
+Kodu çektikten sonra proje kök klasöründe şu komutları çalıştırın:
+
+```bash
+npm install
+npx prisma migrate deploy
+npx prisma generate
+```
+
+Bu adım yapılmazsa backend açılsa bile Veri Girişi, Bildirim ve İletişim ve etkinlik ekleri gibi yeni ekranlar hata verir.
+Backend çalışıyorsa kapatıp `npm run dev` ile yeniden başlatın. Frontend klasöründe de `npm install` çalıştırın.
+
+### Bu güncellemede neler var?
+
+- Menü başlıklar altında gruplandı (GENEL, GÖNÜLLÜLER, OPERASYON, İLETİŞİM, YÖNETİM)
+- Gönüllü Listesi ve Gönüllü Haritası menüde ayrı sayfalar oldu; sayfanın üstündeki liste/harita geçiş sekmeleri kaldırıldı
+- Bildirim ve İletişim sayfası (SMS / e-posta gönderimi ve gönderim geçmişi)
+- Veri Girişi altında Veri Yükle ve Verileri Görüntüle; rapor görevleri ve onay akışı
+- Gönüllü Gruplama'da Düzenle, Etkinlik Geçmişi ve Mesaj Gönder
+- Etkinlik detayında Fotoğraflar, Görevliler, Harcamalar ve Formlar
+- Form Analizi'nde üç kutucuktan açılan grafikli detaylar
+- Anasayfa'ya Bekleyen İşler kartı, menüye Başvurular sayfası
+- Başvurularda sunucu tarafında durum filtresi (`GET /api/applications?status=İşlem Bekliyor`)
+
+Henüz yapılmayan: **Raporlar** sayfası (menüde görünür ama içeriği hazırlanmadı).
+
+SMS göndermek için `.env` dosyasındaki `SMS_PROVIDER_URL`, `SMS_API_KEY` ve `SMS_SENDER` alanları doldurulmalıdır.
+E-posta göndermek için de `SMTP_*` alanları doldurulmalıdır. Bu alanlar boş kalırsa gönderimler yalnızca kayıt altına alınır, kimseye iletilmez.
+
 ## Özellikler
 
 - Gönüllü ve başvuru listeleme, filtreleme, sıralama ve sayfalama
 - Türkiye haritası üzerinden il bazlı gönüllü ve eğitim verileri
 - Etkinlik oluşturma, düzenleme, gruplama, filtreleme, arşivleme ve poster yönetimi
-- Form oluşturma, taslak kaydetme, yayınlama, yanıt ve dosya toplama
+- Form oluşturma, önceki formları yönetme, yanıt ve dosya toplama, istatistiksel form analizi
 - Profil, bildirim tercihleri ve kullanıcı yönetimi ekranları
 - Excel şablonu indirme, dosya seçme ve istemci tarafında dosya doğrulama
 - Demo verilerini taşımak için güvenli snapshot içe aktarma mekanizması
@@ -72,12 +128,12 @@ SEED_USER_PASSWORD=guclu-bir-demo-parolasi
 TEST_MANAGER_EMAIL=enes@gonullu360.com
 TEST_MANAGER_PASSWORD=guclu-bir-demo-parolasi
 EDUCATION_SYNC_ENABLED=true
-EDUCATION_SYNC_INTERVAL_HOURS=168
+EDUCATION_SYNC_INTERVAL_HOURS=336
 ```
 
 Gerçek `.env` dosyasını GitHub'a göndermeyin.
 
-`EDUCATION_SYNC_ENABLED=true` olduğunda MEB ve YÖK eğitim istatistikleri backend açıldıktan sonra otomatik güncellenir. `168` saat haftada bir güncelleme anlamına gelir. Kaynak geçici olarak erişilemezse veritabanındaki son başarılı veriler korunur.
+`EDUCATION_SYNC_ENABLED=true` olduğunda MEB ve YÖK eğitim istatistikleri backend açıldıktan sonra ve ardından iki haftada bir otomatik kontrol edilir. `336` saat 14 günlük kontrol aralığı anlamına gelir. Senkronizasyon MEB'in resmî yayın listesindeki en yeni dönemi ve o yayına ait il bazlı Excel tablolarını otomatik keşfeder; YÖK'te aynı dönem hazır olduğunda 81 ilin verisi birlikte güncellenir. Böylece yeni öğretim yılı için dosya adresi veya dönem elle değiştirilmez. Haritadaki toplam öğrenci sayısı, aynı öğretim yılına ait MEB okul öncesi/ilkokul/ortaokul/lise öğrencileri ile YÖK birinci ve ikinci öğretim yükseköğretim öğrencilerinin toplamıdır. Şehirle güvenilir biçimde ilişkilendirilemeyen açık ve uzaktan öğretim kayıtları YÖK toplamına katılmaz. Kaynaklardan biri henüz yeni dönemi yayımlamadıysa veya geçici olarak erişilemiyorsa veritabanındaki son başarılı ortak dönem korunur. Harita yeni döneme geçtiğinde kullanıcıya ilgili dönem bildirimi aynı tarayıcıda yalnızca bir kez gösterilir.
 
 ## 4. Backend kurulumu
 
@@ -162,6 +218,17 @@ Veri Girişi sayfasından örnek Excel dosyası indirilebilir ve uygun uzantıda
 dosya seçilebilir. Mevcut sürüm dosyayı istemci tarafında seçip doğrular; Excel
 içeriğini backend'de işleyerek gönüllü kayıtlarına otomatik aktarma işlemi henüz
 uygulanmamıştır. Bu nedenle dosya seçilmesi veritabanında kayıt oluşturmaz.
+
+## Form araçları ve analizi
+
+`#forms` adresindeki Form Araçları ekranı üç ana giriş sunar: **Form Oluştur**,
+**Önceki Formlar** ve **Form Analizi**. Analiz ekranı sabit örnek değerler
+kullanmaz; `GET /api/forms/analytics` üzerinden organizasyona ait güncel verileri
+getirir. Özet kartlarında toplam/yayımlanmış/taslak form sayıları, toplam yanıt,
+son 30 gündeki yanıt ve yayımlanmış form başına ortalama yanıt gösterilir. Grafikler
+son 12 aylık yanıt eğilimini, formlarda kullanılan alan türlerinin dağılımını ve
+yanıt sayısına göre en aktif formları gösterir. İstatistikler yalnızca oturum açan
+yöneticinin organizasyonundaki form ve yanıtlardan hesaplanır.
 
 ## Etkinlik özeti
 

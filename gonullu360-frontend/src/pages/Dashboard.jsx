@@ -6,6 +6,7 @@ import MonthlyChart from '../components/MonthlyChart';
 import EventParticipation from '../components/EventParticipation';
 import DemographicChart from '../components/DemographicChart';
 import VolunteerList from '../components/VolunteerList';
+import PendingTasks from '../components/PendingTasks';
 import Navbar from '../components/Navbar';
 import Sidebar from '../components/Sidebar';
 import './DashboardStates.css';
@@ -50,6 +51,7 @@ export default function Dashboard() {
           <div style={rowStyle}>
             <div style={{flex:'1 1 460px',minWidth:300}}><EventParticipation data={stats.eventParticipation} /></div>
             <div style={{flex:'1 1 360px',minWidth:300}}><DemographicChart data={stats.demographicData} /></div>
+            <div style={{flex:'1 1 300px',minWidth:280}}><PendingTasks /></div>
           </div>
           <VolunteerList volunteers={stats.volunteers} pagination={stats.pagination} />
         </>}

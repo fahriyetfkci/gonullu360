@@ -8,6 +8,8 @@ export default function Navbar({ user, notifications }) {
   const [unreadNotifications, setUnreadNotifications] = useState(
     () => (notifications || []).filter((notification) => notification.read === 0).length
   );
+  // Sunucunun verdiği gerçek okunmamış sayısı (listede yalnızca son 20 bildirim gelir).
+  const [serverUnread, setServerUnread] = useState(null);
   const profileTriggerRef = useRef(null);
   const profileMenuRef = useRef(null);
   const notificationTriggerRef = useRef(null);
@@ -17,10 +19,13 @@ export default function Navbar({ user, notifications }) {
     if (notifications) {
       setManagerNotifications(notifications);
       setUnreadNotifications(notifications.filter((notification) => notification.read === 0).length);
+      setServerUnread(null);
       return;
     }
 
     let active = true;
+    // Yeni istek başlarken önceki sunucu sayacı kullanılmasın.
+    setServerUnread(null);
     getNotifications()
       .then((result) => {
         if (!active) return;
@@ -31,6 +36,7 @@ export default function Navbar({ user, notifications }) {
             ? result.unreadCount
             : items.filter((notification) => notification.read === 0).length
         );
+        if (typeof result?.unreadCount === 'number') setServerUnread(result.unreadCount);
       })
       .catch(() => {
         if (active) setManagerNotifications([]);
@@ -57,6 +63,16 @@ export default function Navbar({ user, notifications }) {
 
   const safeNotifications = managerNotifications;
 
+  // Sunucu sayısı varsa onu kullan; yoksa listedeki yerel sayıya düş.
+  const unreadCount = serverUnread ?? unreadNotifications;
+
+  const formatNotificationDate = (value) => {
+    if (!value) return '';
+    const date = new Date(value);
+    return Number.isNaN(date.getTime())
+      ? String(value)
+      : date.toLocaleString('tr-TR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  };
   const displayedUser = user || getStoredUser() || { name: 'Yönetici', role: 'ADMIN', photo: null };
   const displayedRole = String(displayedUser.role).toUpperCase() === 'ADMIN' ? 'Yönetici' : displayedUser.role;
 
@@ -78,6 +94,7 @@ export default function Navbar({ user, notifications }) {
           item.id === notification.id ? { ...item, read: 1 } : item
         )));
         setUnreadNotifications((count) => Math.max(0, count - 1));
+        setServerUnread((count) => (count === null ? null : Math.max(0, count - 1)));
       } catch {
         // Backend yalnızca oturumdaki yöneticinin kendi bildirimini günceller.
       }
@@ -228,7 +245,7 @@ export default function Navbar({ user, notifications }) {
       >
         <span style={{ fontSize: 21 }}>🔔</span>
 
-        {unreadNotifications > 0 && (
+        {unreadCount > 0 && (
           <span
             style={{
               position: 'absolute',
@@ -247,7 +264,7 @@ export default function Navbar({ user, notifications }) {
               border: '2px solid #fff',
             }}
           >
-            {unreadNotifications}
+            {unreadCount}
           </span>
         )}
       </div>
@@ -311,6 +328,8 @@ export default function Navbar({ user, notifications }) {
               type="button"
               onClick={() => {
                 if (item.label === 'Çıkış Yap') logout();
+                if (item.label === 'Profilim') window.location.hash = 'settings/profile-edit';
+                if (item.label === 'Ayarlar') window.location.hash = 'settings';
                 setShowProfileMenu(false);
               }}
               style={{
@@ -415,7 +434,7 @@ export default function Navbar({ user, notifications }) {
                     color: '#aaa',
                   }}
                 >
-                  {notification.created_at || ''}
+                  {formatNotificationDate(notification.created_at)}
                 </span>
               </div>
             ))
