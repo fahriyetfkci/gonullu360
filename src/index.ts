@@ -58,8 +58,8 @@ app.use(express.json({ limit: '200kb' }));
 app.use('/uploads', express.static(path.resolve(process.cwd(), 'uploads')));
 app.use(cookieParser(config.cookieSecret));
 app.use(requestLogger);
-app.use('/api', createRateLimiter(config.rateLimitWindowMs, config.rateLimitMax));
-app.use('/api', writeRequestOnly(createRateLimiter(config.rateLimitWindowMs, config.writeRateLimitMax)));
+app.use('/api', createRateLimiter(config.rateLimitWindowMs, config.rateLimitMax, undefined, 'rl:api:'));
+app.use('/api', writeRequestOnly(createRateLimiter(config.rateLimitWindowMs, config.writeRateLimitMax, undefined, 'rl:api:write:')));
 app.use(auditMutationLogger);
 
 app.get('/api/health', async (_req, res) => {
