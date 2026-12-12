@@ -34,8 +34,8 @@ function clearSessionCookies(res: Response) {
 }
 
 type TokenUser = { id: string; email: string; role: Role; organizationId: string };
-const signAccessToken = (user: TokenUser) => jwt.sign(
-  { id: user.id, email: user.email, role: user.role, organizationId: user.organizationId },
+const signAccessToken = (user: TokenUser, sessionId: string) => jwt.sign(
+  { id: user.id, email: user.email, role: user.role, organizationId: user.organizationId, sessionId },
   config.jwtSecret,
   { expiresIn: config.jwtExpiresIn as jwt.SignOptions['expiresIn'] },
 );
@@ -115,8 +115,8 @@ router.post('/login',
   }
 
   await prisma.user.update({ where: { id: user.id }, data: { failedLoginAttempts: 0, lockedUntil: null, lastLoginAt: new Date(), ...(needsPasswordRehash(user.password) ? { password: await hashPassword(password) } : {}) } });
-  const accessToken = signAccessToken(user);
   const refresh = await issueRefreshSession(user.id, req);
+  const accessToken = signAccessToken(user, refresh.session.id);
   await writeAudit(req, 'LOGIN_SUCCESS', user.id, user.organizationId, { sessionId: refresh.session.id });
   setSessionCookies(res, refresh.token);
   return res.json({ user: safeUser(user), token: accessToken, accessToken, expiresIn: config.jwtExpiresIn });
@@ -241,7 +241,7 @@ router.post('/refresh', async (req: Request, res: Response) => {
   });
   await writeAudit(req, 'TOKEN_REFRESHED', session.userId, session.user.organizationId, { sessionId: nextSession.id });
   setSessionCookies(res, nextToken);
-  const accessToken = signAccessToken(session.user);
+  const accessToken = signAccessToken(session.user, nextSession.id);
   return res.json({ token: accessToken, accessToken, expiresIn: config.jwtExpiresIn });
 });
 

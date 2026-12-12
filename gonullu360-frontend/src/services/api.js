@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const API_URL = (import.meta.env.VITE_API_URL || '/api').replace(/\/+$/, '');
+export const API_URL = (import.meta.env.VITE_API_URL || '/api').replace(/\/+$/, '');
 const ORGANIZATION_SLUG = import.meta.env.VITE_ORGANIZATION_SLUG || 'gonullu360';
 
 const USER_KEY = 'authUser';

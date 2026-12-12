@@ -5,7 +5,7 @@ import { AppError } from '../shared/errors';
 import { sendError } from '../shared/response';
 import rateLimit from 'express-rate-limit';
 import { RedisStore } from 'rate-limit-redis';
-import { redis } from '../db/redis';
+import { connectRedis, redis } from '../db/redis';
 import { logger } from '../services/logger';
 
 export function requestLogger(req: Request, res: Response, next: NextFunction) {
@@ -48,7 +48,7 @@ export function createRateLimiter(windowMs: number, maxRequests: number, keyGene
     limit: maxRequests,
     standardHeaders: 'draft-7',
     legacyHeaders: false,
-    store: redis ? new RedisStore({ prefix, sendCommand: ((...args: string[]) => redis!.call(args[0], ...args.slice(1))) as never }) : undefined,
+    store: redis ? new RedisStore({ prefix, sendCommand: (async (...args: string[]) => { await connectRedis(); return redis!.call(args[0], ...args.slice(1)); }) as never }) : undefined,
     keyGenerator,
     handler: (_req, res) => res.status(429).json({ error: 'Çok fazla deneme yaptınız. Lütfen daha sonra tekrar deneyin.', code: 'RATE_LIMITED' }),
   });

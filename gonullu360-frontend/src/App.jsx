@@ -1,6 +1,7 @@
 import React, { lazy, Suspense, useEffect, useState } from "react";
 import { useAuth } from './features/auth/AuthProvider';
 
+const ProvincialPanel = lazy(() => import('./features/provincial/ProvincialPanel'));
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const VolunteerListPage = lazy(() => import('./pages/VolunteerListPage'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage'));
@@ -68,7 +69,7 @@ function App() {
 
   const [currentPage, setCurrentPage] = useState(getCurrentPage());
   const [routeHash, setRouteHash] = useState(window.location.hash);
-  const { status } = useAuth();
+  const { status, user } = useAuth();
 
   useEffect(() => {
     const handleHashChange = () => {
@@ -85,6 +86,8 @@ function App() {
 
   if (status === 'loading') return <PageLoading />;
   if (status !== 'authenticated') return <Suspense fallback={<PageLoading />}><LoginPage /></Suspense>;
+
+  if (user?.role === 'PROVINCIAL') return <Suspense fallback={<PageLoading />}><ProvincialPanel /></Suspense>;
 
   let page;
 

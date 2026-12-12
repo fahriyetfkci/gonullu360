@@ -4,6 +4,8 @@ import cors from 'cors';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 
+import { provincialRouter } from "./modules/provincial/provincial.router";
+import { restrictProvincialLegacyAccess } from "./middleware/provincial-legacy-guard";
 import dashboardRoutes from './routes/dashboard';
 import volunteerRoutes from './routes/volunteers';
 import authRoutes from './routes/auth';
@@ -48,6 +50,7 @@ app.use(cors({
     return callback(new Error('CORS tarafından izin verilmeyen adres'));
   },
   credentials: true,
+  exposedHeaders: ['Content-Disposition'],
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization', 'X-CSRF-Token', 'X-Request-ID'],
 }));
@@ -70,6 +73,8 @@ app.get('/api/health', async (_req, res) => {
 app.get('/api/openapi.json', (_req, res) => res.json(openApiDocument));
 
 app.use('/api/auth', authRoutes);
+app.use('/api/provincial', provincialRouter);
+app.use('/api', restrictProvincialLegacyAccess);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/volunteers', volunteerRoutes);
 app.use('/api/notifications', notificationRoutes);

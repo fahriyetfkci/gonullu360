@@ -1,0 +1,31 @@
+@scope (.provincial-panel) {
+  .security-summary { display: grid; gap: 10px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .security-stat { display: flex; align-items: center; gap: 10px; min-height: 62px; padding: 10px 12px; background: var(--surface-2); box-shadow: none; }
+  .security-stat-icon { display: grid; flex: none; place-items: center; width: 33px; height: 33px; border-radius: 9px; background: var(--brand-soft); color: var(--brand-ink); }
+  .security-stat-icon[data-tone="lime"] { background: #eef8dc; color: #4d7a00; }
+  .security-stat-icon[data-tone="blue"] { background: #e6edfc; color: #245bc0; }
+  .security-stat-icon[data-tone="amber"] { background: #fbefd9; color: #a56300; }
+  :scope[data-theme="dark"] .security-stat-icon[data-tone="lime"] { background: #33401e; color: #c2e279; }
+  :scope[data-theme="dark"] .security-stat-icon[data-tone="blue"] { background: #203654; color: #a9c7ff; }
+  :scope[data-theme="dark"] .security-stat-icon[data-tone="amber"] { background: #49351e; color: #f6c67f; }
+  .security-stat > div { display: grid; min-width: 0; gap: 1px; }
+  .security-stat > div > span { color: var(--muted); font-size: 11px; }
+  .security-stat strong { font: 600 16px/1.25 var(--display); overflow-wrap: anywhere; }
+  .audit-card { padding: 0; overflow: hidden; }
+  .audit-card .card-head { padding: 14px 16px 0; }
+  .audit-card th { background: var(--surface-2); font-size: 10px; text-transform: uppercase; letter-spacing: .04em; }
+  .audit-card th, .audit-card td { padding: 8px 13px; }
+  .audit-card td:first-child, .audit-card td:last-child { color: var(--muted); }
+  .audit-person { display: inline-flex; align-items: center; gap: 8px; }
+  .audit-avatar { display: inline-grid; flex: none; place-items: center; width: 24px; height: 24px; border-radius: 50%; color: #fff; background: #bb6600; font-size: 9px; font-weight: 700; }
+  .audit-search { display: flex; align-items: center; gap: 7px; border: 1px solid var(--border-strong); border-radius: 9px; padding-inline: 9px; background: var(--surface); color: var(--muted); }
+  .audit-search svg { flex: none; }
+  .audit-search input { border: 0; padding: 7px 0; width: min(145px, 43vw); background: transparent; }
+  .audit-search input:focus-visible { outline: 0; }
+  .audit-search:focus-within { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
+  @media (max-width: 760px) { .security-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 440px) {
+    .security-stat { gap: 7px; padding: 9px 8px; }
+    .security-stat-icon { width: 29px; height: 29px; }
+  }
+}

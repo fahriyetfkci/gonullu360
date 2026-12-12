@@ -9,6 +9,7 @@ export interface AuthRequest extends Request {
     email: string;
     role: Role;
     organizationId: string;
+    sessionId?: string;
   };
 }
 
@@ -20,7 +21,7 @@ export const authMiddleware = (req: AuthRequest, res: Response, next: NextFuncti
       return res.status(401).json({ error: 'Token bulunamadı' });
     }
 
-    const decoded = jwt.verify(token, config.jwtSecret) as { id: string; email: string; role: Role; organizationId: string };
+    const decoded = jwt.verify(token, config.jwtSecret) as NonNullable<AuthRequest['user']>;
     req.user = decoded;
     next();
   } catch {

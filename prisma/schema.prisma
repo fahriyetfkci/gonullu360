@@ -10,6 +10,7 @@ datasource db {
 enum Role {
   ADMIN
   VOLUNTEER
+  PROVINCIAL
 }
 
 enum EventStatus {
@@ -23,6 +24,7 @@ model User {
   id                  String    @id @default(cuid())
   organizationId      String    @map("organization_id")
   name                String
+  province            String?
   email               String
   password            String
   role                Role      @default(VOLUNTEER)
@@ -157,10 +159,12 @@ model Volunteer {
   gender         String
   age            Int
   education      String   @default("Ön Lisans")
+  kvkkConsent    Boolean? @map("kvkk_consent")
   active         Boolean  @default(true)
   createdAt      DateTime @default(now()) @map("created_at")
 
   profile      VolunteerProfile?
+  profileNotes VolunteerProfileNote[]
   interests    VolunteerInterest[]
   educations   VolunteerEducation[]
   participants EventParticipant[]
@@ -180,6 +184,7 @@ model Volunteer {
 model Event {
   id                 Int         @id @default(autoincrement())
   organizationId     String      @map("organization_id")
+  city               String?
   name               String
   date               DateTime    @db.Date
   target             Int         @default(0)
@@ -218,6 +223,7 @@ model Event {
   @@index([organizationId, date])
   @@index([organizationId, completed, date])
   @@index([organizationId, status, startsAt])
+  @@index([organizationId, city, date])
   @@map("events")
 }
 
@@ -284,6 +290,9 @@ model EventParticipant {
   volunteerId Int @map("volunteer_id")
   eventId     Int @map("event_id")
 
+  attended    Boolean @default(true)
+  hours       Int     @default(0)
+
   volunteer Volunteer @relation(fields: [volunteerId], references: [id], onDelete: Cascade)
   event     Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
 
@@ -341,6 +350,13 @@ model VolunteerProfile {
   volunteerCode        String?   @unique @map("volunteer_code")
   birthDate            DateTime? @map("birth_date") @db.Date
   department           String?
+  district             String?
+  profession           String?
+  source               String?
+  sourceCreatedBy      String?   @map("source_created_by")
+  groups               String[]  @default([])
+  consentAt            DateTime? @map("consent_at")
+  guardianConsent      Boolean?  @map("guardian_consent")
   phone                String?
   email                String?
   address              String?
@@ -572,4 +588,16 @@ model EventExtra {
 
   @@index([eventId, kind, createdAt])
   @@map("event_extras")
+}
+
+model VolunteerProfileNote {
+  id          Int       @id @default(autoincrement())
+  volunteerId Int       @map("volunteer_id")
+  author      String
+  text        String
+  createdAt   DateTime  @default(now()) @map("created_at")
+  volunteer   Volunteer @relation(fields: [volunteerId], references: [id], onDelete: Cascade)
+
+  @@index([volunteerId, createdAt])
+  @@map("volunteer_profile_notes")
 }

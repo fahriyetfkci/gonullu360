@@ -7,6 +7,8 @@ export const isManager = user => {
   return role === 'ADMIN' || role === 'YÖNETİCİ';
 };
 
+const canAccessWorkspace = user => isManager(user) || user?.role === "PROVINCIAL";
+
 export function AuthProvider({ children }) {
   const [status, setStatus] = useState('loading');
   const [user, setUser] = useState(null);
@@ -15,7 +17,7 @@ export function AuthProvider({ children }) {
     let active = true;
     refreshSession().then(() => getUser()).then(result => {
       if (!active) return;
-      if (!isManager(result.user)) throw new Error('Yönetici yetkisi gerekli');
+      if (!canAccessWorkspace(result.user)) throw new Error('Yönetici yetkisi gerekli');
       localStorage.setItem('authUser', JSON.stringify(result.user));
       setUser(result.user); setStatus('authenticated');
     }).catch(() => {
@@ -30,7 +32,7 @@ export function AuthProvider({ children }) {
   const login = useCallback(async (email, password, mfaCode = '', backupCode = '') => {
     const result = await loginRequest(email, password, mfaCode, backupCode);
     if (result.mfaRequired) return result;
-    if (!isManager(result.user)) {
+    if (!canAccessWorkspace(result.user)) {
       await logoutRequest();
       throw new Error('Bu panele yalnızca yöneticiler giriş yapabilir.');
     }
