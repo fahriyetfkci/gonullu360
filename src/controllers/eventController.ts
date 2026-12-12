@@ -28,6 +28,7 @@ const reportSchema = z.object({
 
 const managedEventSchema = z.object({
   name: z.string().trim().min(2).max(160),
+  city: z.string().trim().min(1).max(80).nullable().optional(),
   slug: z.string().trim().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(80),
   type: z.enum(['IN_PERSON', 'ONLINE']),
   startsAt: z.string().datetime({ offset: true }),
@@ -52,6 +53,7 @@ const managedData = (data: z.infer<typeof managedEventSchema>) => {
   const endsAt = new Date(data.endsAt);
   return {
     name: data.name, slug: data.slug, type: data.type,
+    ...(data.city !== undefined ? { city: data.city } : {}),
     date: startsAt, time: startsAt.toLocaleTimeString('en-GB', { timeZone: data.timezone, hour: '2-digit', minute: '2-digit' }),
     endTime: endsAt.toLocaleTimeString('en-GB', { timeZone: data.timezone, hour: '2-digit', minute: '2-digit' }),
     startsAt, endsAt, timezone: data.timezone, address: data.type === 'ONLINE' ? null : data.address || null,

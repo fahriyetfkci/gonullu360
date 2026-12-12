@@ -1,0 +1,12 @@
+@scope (.provincial-panel) {
+  .volunteer-avatar {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: var(--avatar-size, 26px);
+    height: var(--avatar-size, 26px);
+    border-radius: 50%;
+    color: #fff;
+    font: 700 var(--avatar-font-size, 10px)/1 Figtree, sans-serif;
+  }
+}

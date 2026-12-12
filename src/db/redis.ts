@@ -5,8 +5,14 @@ export const redis = config.redisUrl
   ? new Redis(config.redisUrl, { lazyConnect: true, maxRetriesPerRequest: 1, enableOfflineQueue: false })
   : null;
 
+let connecting: Promise<void> | undefined;
+
 export async function connectRedis() {
-  if (redis && redis.status === 'wait') await redis.connect();
+  if (connecting) return connecting;
+  if (redis?.status === 'wait') {
+    connecting = redis.connect().then(() => undefined).finally(() => { connecting = undefined; });
+    await connecting;
+  }
 }
 
 export async function disconnectRedis() {
