@@ -10,11 +10,12 @@ type DemographicRow = { ageGroup: string; city: string; gender: string; activeCo
 
 export async function getDashboardStats(year: number, organizationId: string): GetDashboardStatsResult {
   const [activeRows, eventRows, previousRows, monthlyRows, participationRows, demographicRows, latest, totalVolunteers] = await Promise.all([
-    prisma.$queryRaw<Array<{ totalActive: bigint; lowParticipation: bigint }>>`
+    prisma.$queryRaw<Array<{ totalActive: bigint; lowParticipation: bigint; newThisMonth: bigint }>>`
       SELECT COUNT(*) AS "totalActive",
-             COUNT(*) FILTER (WHERE participation_count <= 1) AS "lowParticipation"
+             COUNT(*) FILTER (WHERE participation_count <= 1) AS "lowParticipation",
+             COUNT(*) FILTER (WHERE created_at >= date_trunc('month', now())) AS "newThisMonth"
       FROM (
-        SELECT v.id, COUNT(ep.id) AS participation_count
+        SELECT v.id, v.created_at, COUNT(ep.id) AS participation_count
         FROM volunteers v
         LEFT JOIN event_participants ep ON ep.volunteer_id = v.id
         WHERE v.active = true AND v.organization_id = ${organizationId}
@@ -84,12 +85,10 @@ export async function getDashboardStats(year: number, organizationId: string): G
     return { month, genel, bölge, cinsiyet };
   });
 
-  const latestMonthIndex = monthlyData.reduce((last: number, item, index) => item.genel > 0 ? index : last, -1);
-  const latestTotal = latestMonthIndex >= 0 ? monthlyData[latestMonthIndex].genel : 0;
-  const previousTotal = latestMonthIndex > 0 ? monthlyData[latestMonthIndex - 1].genel : 0;
-  const monthlyIncrease = previousTotal > 0
-    ? Math.round((latestTotal - previousTotal) / previousTotal * 100)
-    : latestTotal > 0 ? 100 : 0;
+  // Bugünkü aktif gönüllülerin, ay başından önce kayıtlı olanlara göre artışı.
+  const newThisMonth = toNumber(activeRows[0]?.newThisMonth);
+  const activeBefore = totalActive - newThisMonth;
+  const monthlyIncrease = activeBefore > 0 ? Math.round(newThisMonth / activeBefore * 1000) / 10 : null;
 
   const demographicData = ['17-25', '25-35', '35-45', '45+'].map((ageGroup: string) => {
     const rows = demographicRows.filter((row: DemographicRow) => row.ageGroup === ageGroup);
@@ -104,7 +103,7 @@ export async function getDashboardStats(year: number, organizationId: string): G
   });
 
   return {
-    activeVolunteers: { total: totalActive, regular: totalActive - lowParticipation, lowParticipation, monthlyIncrease },
+    activeVolunteers: { total: totalActive, regular: totalActive - lowParticipation, lowParticipation, monthlyIncrease, newThisMonth },
     completedEvents: {
       total: completedEvents,
       target: totalEvents,

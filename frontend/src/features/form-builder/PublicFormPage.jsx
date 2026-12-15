@@ -11,7 +11,7 @@ export default function PublicFormPage() {
       if (!result) setError('Yayımlanmış form bulunamadı.'); else setForm(result);
     }).catch(() => setError('Form yüklenemedi. Lütfen tekrar deneyin.'));
   }, [clientFormId]);
-  return <main style={{ maxWidth: 850, margin: '32px auto', padding: 24 }}>
+  return <main className="public-form">
     {error ? <p role="alert">{error}</p> : form ? <FormRenderer schema={form.schema} formId={form.formId} version={form.version} /> : <p>Form yükleniyor…</p>}
   </main>;
 }

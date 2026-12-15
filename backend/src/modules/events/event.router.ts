@@ -1,6 +1,6 @@
 import express, { Router } from "express";
 import { authenticate } from "../../middleware/authenticate";
-import { authorize } from "../../middleware/authorize";
+import { authorize, STAFF_ROLES } from "../../middleware/authorize";
 import { validate } from "../../middleware/validate";
 import * as controller from "./event.controller";
 import { asyncHandler } from '../../shared/asyncHandler';
@@ -18,7 +18,7 @@ import {
 
 export const eventRouter = Router();
 
-eventRouter.use(authenticate, authorize("ADMIN"));
+eventRouter.use(authenticate, authorize(...STAFF_ROLES));
 eventRouter.get("/options", controller.options);
 eventRouter.post("/groups", validate(createEventGroupSchema), controller.createGroup);
 eventRouter.post(
@@ -34,6 +34,14 @@ eventRouter.patch('/:id/status', asyncHandler(async (req, res) => {
   const result = await prisma.event.updateMany({ where: { id: String(req.params.id), orgId: req.user!.orgId, status: { not: 'ARCHIVED' } }, data: { status } });
   if (!result.count) throw new NotFoundError('Etkinlik bulunamadı');
   sendSuccess(res, { status });
+}));
+eventRouter.get('/:id/participants', asyncHandler(async (req, res) => {
+  const eventId = String(req.params.id);
+  if (!await prisma.event.count({ where: { id: eventId, orgId: req.user!.orgId, status: { not: 'ARCHIVED' } } })) throw new NotFoundError('Etkinlik bulunamadı');
+  const participants = await prisma.eventParticipant.findMany({
+    where: { eventId }, orderBy: { volunteer: { name: 'asc' } }, select: { volunteer: { select: { id: true, name: true, city: true } } },
+  });
+  sendSuccess(res, participants.map(item => item.volunteer));
 }));
 eventRouter.post('/:id/participants', asyncHandler(async (req, res) => {
   const volunteerId = z.number().int().positive().parse(req.body.volunteerId);

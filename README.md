@@ -42,6 +42,16 @@ compose.yaml   Yerel PostgreSQL, Redis ve Mailpit
 
 Şifre sıfırlama e-postaları yerelde Mailpit'e gider. Gerçek e-posta göndermek için `backend/.env` içindeki SMTP ayarlarını değiştirin.
 
+### Gönüllü Koordinatörü
+
+Koordinatör gönüllü operasyonlarının tamamını yürütür: raporlar, gönüllü listesi/arama/gruplama/harita, etkinlikler, başvurular, formlar, veri girişi (CSV ile toplu yükleme dahil) ve toplu e-posta. Kullanıcıları görebilir ancak rol atayamaz; rol ataması yöneticinin **Kullanıcılar ve Yetkiler** ekranından yapılır.
+
+Yerel koordinatör hesabı `backend/.env` içindeki `SEED_COORDINATOR_EMAIL` ve `SEED_COORDINATOR_PASSWORD` ile `npm run backend:seed` sırasında oluşturulur. Bu satırlar boşsa hesap açılmaz. SMS gönderimi ve dönemsel rapor görevleri bu sürümde yoktur.
+
+### Örnek veri
+
+`npm run backend:seed:demo` bütün ekranları kurgusal kayıtlarla doldurur; tekrar çalıştırmak yalnızca örnek kayıtları yeniler. `npm run backend:seed:demo -- --clear` örnek kayıtları siler, sizin eklediklerinize dokunmaz. E-posta göndermez ve üretim ortamında çalışmaz.
+
 ## Kontroller
 
 ```sh

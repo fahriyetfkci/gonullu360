@@ -10,13 +10,14 @@
     "start": "node dist-app/server.js",
     "lint": "eslint src --ext .ts",
     "test": "jest --runInBand",
-    "test:integration": "npm run build && node --test tests/integration.cjs",
+    "test:integration": "npm run build && node --test tests/integration.cjs tests/coordinator.cjs",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:migrate:prod": "prisma migrate deploy",
     "db:push": "prisma db push",
     "db:studio": "prisma studio",
-    "db:seed": "tsx prisma/seed.ts"
+    "db:seed": "tsx prisma/seed.ts",
+    "db:seed:demo": "tsx prisma/seed-demo.ts"
   },
   "dependencies": {
     "@prisma/client": "^5.22.0",

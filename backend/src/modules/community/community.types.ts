@@ -3,7 +3,8 @@ export type GetDashboardStatsResult = Promise<{
         total: number;
         regular: number;
         lowParticipation: number;
-        monthlyIncrease: number;
+        monthlyIncrease: number | null;
+        newThisMonth: number;
     };
     completedEvents: {
         total: number;

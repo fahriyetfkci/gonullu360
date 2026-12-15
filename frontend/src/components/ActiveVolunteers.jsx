@@ -3,12 +3,11 @@ import React, { useState } from 'react';
 export default function ActiveVolunteers({ data }) {
   const [isHovered, setIsHovered] = useState(false);
 
-  const percentage = Math.round(
-    (data.regular / data.total) * 100
-  );
+  const percentage = data.total
+    ? Math.round((data.regular / data.total) * 100)
+    : 0;
 
-  // Şimdilik örnek veri
-  const monthlyIncrease = 12;
+  const { monthlyIncrease, newThisMonth } = data;
 
   return (
     <div
@@ -103,12 +102,16 @@ export default function ActiveVolunteers({ data }) {
       >
         <div
           style={{
-            color: '#00b894',
+            color: newThisMonth > 0 ? '#00836a' : '#666',
             fontSize: 13,
             fontWeight: 600,
           }}
         >
-          ↑ %{monthlyIncrease}
+          {newThisMonth > 0
+            ? monthlyIncrease === null
+              ? `+${newThisMonth} gönüllü`
+              : `↑ %${monthlyIncrease.toLocaleString('tr-TR')}`
+            : 'Değişim yok'}
         </div>
 
         <div
@@ -118,7 +121,9 @@ export default function ActiveVolunteers({ data }) {
             marginTop: 2,
           }}
         >
-          Geçen aya göre artış
+          {newThisMonth > 0
+            ? `Geçen aya göre artış (bu ay ${newThisMonth} yeni)`
+            : 'Bu ay yeni aktif gönüllü yok'}
         </div>
       </div>
 

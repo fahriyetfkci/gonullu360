@@ -1,4 +1,4 @@
-import { createField, createId } from "./form.schema";
+import { createId } from "./form.schema";
 function formReducer(state, action) {
   switch (action.type) {
     case "REPLACE_SCHEMA":
@@ -22,13 +22,13 @@ function formReducer(state, action) {
           (section) => section.id === action.sectionId ? { ...section, title: action.title } : section
         )
       };
-    case "ADD_FIELD":
+    case "INSERT_FIELD":
       return {
         ...state,
         sections: state.sections.map((section) => {
           if (section.id !== action.sectionId) return section;
           const fields = [...section.fields];
-          fields.splice(action.index ?? fields.length, 0, createField(action.fieldType));
+          fields.splice(action.index ?? fields.length, 0, action.field);
           return { ...section, fields };
         })
       };

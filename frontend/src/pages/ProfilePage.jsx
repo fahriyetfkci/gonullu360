@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import Sidebar from '../components/Sidebar';
 import Navbar from '../components/Navbar';
 import { getVolunteerProfile, updateVolunteerProfile } from '../services/api';
+import { Icon } from '../components/workspace/Icon';
 import './ProfilePage.css';
 import './ManagerNote.css';
 
@@ -65,7 +66,7 @@ export default function ProfilePage() {
         <div className="profile-layout">
           <section className="profile-left-column">
             <div className="profile-section-buttons">
-              {sectionNames.map(name => <button key={name} className={activeSection === name ? 'active' : ''} onClick={() => setActiveSection(name)}>{name}</button>)}
+              {sectionNames.map(name => <button key={name} className={activeSection === name ? 'active' : ''} onClick={() => { setActiveSection(name); if (window.matchMedia?.('(max-width: 760px)')?.matches) window.scrollTo({ top: 0, behavior: 'smooth' }); }}>{name}</button>)}
             </div>
             <h3>Son Katıldığı Etkinlik</h3>
             <div className="profile-event-box">{profile.lastEvent ? <><span>#E{profile.lastEvent.id}</span>{profile.lastEvent.name}</> : 'Henüz etkinlik katılımı yok'}</div>
@@ -77,7 +78,7 @@ export default function ProfilePage() {
             {activeSection ? <DetailPanel section={activeSection} profile={profile} onClose={() => setActiveSection(null)} /> : <>
               <h1>{profile.name}</h1>
               <div className="profile-location"><span>{profile.city}</span>{profile.department && <p>#{profile.department}</p>}</div>
-              <div className="profile-photo-area">{profile.photoUrl ? <img src={profile.photoUrl} alt={profile.name} /> : <div>👤<small>Profil Fotoğrafı</small></div>}</div>
+              <div className="profile-photo-area">{profile.photoUrl ? <img src={profile.photoUrl} alt={profile.name} /> : <div><Icon name="person" size={56} /><small>Profil Fotoğrafı</small></div>}</div>
               <div className="profile-id">{profile.volunteerCode}</div>
               <small>Doğum Tarihi</small>
               <div className="profile-birth-value">{profile.birthDate ? `${formatDate(profile.birthDate)} (${profile.age} yaşında)` : `${profile.age} yaşında`}</div>
@@ -127,7 +128,7 @@ function formatDate(value) {
   return `${day}.${month}.${year}`;
 }
 function formatDateTime(value) { if (!value) return 'Tarih belirtilmemiş'; const date = new Date(value); return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString('tr-TR'); }
-function formatRole(role) { return ['yönetici', 'admin'].includes(String(role || '').toLocaleLowerCase('tr-TR')) ? 'Yönetici' : role === 'VOLUNTEER' ? 'Gönüllü' : role; }
+function formatRole(role) { return ['yönetici', 'admin'].includes(String(role || '').toLocaleLowerCase('tr-TR')) ? 'Yönetici' : role === 'COORDINATOR' ? 'Gönüllü Koordinatörü' : role === 'VOLUNTEER' ? 'Gönüllü' : role; }
 
 function ScoreCard({ title, value, target, color }) {
   return <div className="profile-score-card"><h3>{title}</h3><div className="profile-score-circle" style={{ background: `conic-gradient(${color} ${value * 3.6}deg, #edf1f4 0deg)` }}><div><strong>{value}%</strong></div></div><small>Hedef <b>{target}%</b></small></div>;

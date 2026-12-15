@@ -73,23 +73,22 @@ function FormRenderer({ schema, preview = false, formId, version }) {
   }
   return <form className="rendered-form" onSubmit={handleSubmit}>
       <header className="rendered-form__header">
-        <span className="rendered-form__eyebrow">GÖNÜLLÜ 360</span>
         <h1>{schema.title || "\u0130simsiz Form"}</h1>
         {schema.description && <p>{schema.description}</p>}
       </header>
 
-      {schema.sections.map((section, sectionIndex) => <section className="rendered-section" key={section.id}>
-          {(section.title || schema.sections.length > 1) && <div className="rendered-section__heading">
-              <span>{String(sectionIndex + 1).padStart(2, "0")}</span>
-              <h2>{section.title || `B\xF6l\xFCm ${sectionIndex + 1}`}</h2>
+      {schema.sections.every((section) => !section.fields.length) && <section className="rendered-section"><p className="empty-preview">Formda henüz soru yok.</p></section>}
+      {schema.sections.filter((section) => section.fields.length).map((section) => <section className="rendered-section" key={section.id}>
+          {section.title && <div className="rendered-section__heading">
+              <h2>{section.title}</h2>
             </div>}
           {section.description && <p className="section-description">{section.description}</p>}
-          {section.fields.length === 0 ? <p className="empty-preview">Bu bölümde henüz bir alan bulunmuyor.</p> : section.fields.map((field) => <RenderedField field={field} key={field.id} />)}
+          {section.fields.map((field) => <RenderedField field={field} key={field.id} />)}
         </section>)}
 
       {message && <p role="alert">{message}</p>}
       <button className="submit-form-button" type="submit" disabled={preview || saving || submitted}>
-        {preview ? "\xD6nizleme Modu" : "Formu G\xF6nder"}
+        Formu Gönder
       </button>
     </form>;
 }

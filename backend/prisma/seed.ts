@@ -32,6 +32,24 @@ async function main(): Promise<void> {
     },
   });
 
+  const coordinatorEmail = process.env.SEED_COORDINATOR_EMAIL?.trim().toLowerCase();
+  const coordinatorPassword = process.env.SEED_COORDINATOR_PASSWORD;
+  if (coordinatorEmail && coordinatorPassword) {
+    await prisma.user.upsert({
+      where: { orgId_email: { orgId: organization.id, email: coordinatorEmail } },
+      update: {},
+      create: {
+        orgId: organization.id,
+        email: coordinatorEmail,
+        name: "Gönüllü Koordinatörü",
+        passwordHash: await argon2.hash(coordinatorPassword, { type: argon2.argon2id }),
+        role: "COORDINATOR",
+        isVerified: true,
+        isActive: true,
+      },
+    });
+  }
+
   const defaultGroups = [
     { name: "Genel", color: "#665cf6", memberCount: 0 },
     { name: "Üniversite", color: "#16a5f7", memberCount: 0 },

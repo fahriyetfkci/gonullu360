@@ -1,0 +1,82 @@
+/* Yan menü ve üst çubuğun telefon/tablet düzeni. Masaüstü görünümü bileşenlerin içindedir. */
+.app-topbar { position: relative; }
+.app-menu { display: none; }
+
+@media (max-width: 900px) {
+  .app-topbar { position: sticky !important; z-index: 90; top: 0; box-sizing: border-box; height: 60px; min-height: 60px !important; padding: 0 12px !important; gap: 6px !important; }
+  .app-menu { position: fixed; z-index: 91; left: 8px; top: 6px; display: flex; align-items: center; gap: 6px; height: 48px; }
+  .app-menu button, .app-sidebar__close { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 8px; background: none; color: #16302b; cursor: pointer; }
+  .app-menu img { display: block; width: 104px; height: 40px; object-fit: contain; object-position: left center; }
+  .app-sidebar { position: fixed; z-index: 160; inset: 0 auto 0 0; box-sizing: border-box; width: min(300px, 86vw) !important; min-height: 0 !important; overflow-y: auto !important; overscroll-behavior: contain; padding: 12px 0 max(20px, env(safe-area-inset-bottom)) !important; visibility: hidden; transform: translateX(-100%); transition: transform .2s ease-out, visibility .2s !important; }
+  .app-sidebar.is-open { visibility: visible; transform: none; box-shadow: 0 0 40px rgb(16 34 30 / .25); }
+  .app-sidebar nav button { min-height: 48px !important; font-size: 15px !important; }
+  .app-backdrop { position: fixed; z-index: 150; inset: 0; background: rgb(16 34 30 / .42); }
+  body:has(.app-sidebar.is-open), body:has(.ws-drawer-back) { overflow: hidden; }
+  /* iOS 16 pikselden küçük alanlara odaklanınca sayfayı yakınlaştırır. */
+  input:not([type=checkbox], [type=radio], [type=range], [type=color]), select, textarea { font-size: 16px !important; }
+  .ws-main .fb-title { font-size: 25px !important; }
+}
+@media (max-width: 600px) { .app-topbar__name { display: none !important; } }
+@media (prefers-reduced-motion: reduce) { .app-sidebar { transition: none !important; } }
+
+/* Sayfa stilleri bu dosyadan sonra yüklenebildiği için seçiciler main ile güçlendirildi.
+   Dokunmatik ekranda parmakla rahat basılacak boyutlar */
+@media (max-width: 900px) {
+  :where(main, .ws-drawer) button { min-height: 40px; }
+  .ws-btn.is-small, .coord-btn, .coord-btn.is-small, .ws-segments button, .event-status { min-height: 42px !important; }
+  .ws-icon-btn, .coord-pager button { width: 42px !important; height: 42px !important; }
+  main .ws-back { min-height: 40px; margin: -8px 0 2px; }
+  .coord-content .coord-main { padding: 20px 16px 40px; }
+  main .coord-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  main .coord-tabs button { flex: none; min-height: 46px; padding: 10px 12px; }
+  .msg-tokens button { min-width: 42px; }
+  .coord-anchor { scroll-margin-top: 76px; }
+}
+
+@media (max-width: 700px) {
+  main .ws-segments { display: flex; flex-wrap: nowrap; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  main .ws-segments button { flex: 1 0 auto; padding: 0 10px; }
+  main .ws-search { flex: 1 1 100%; max-width: none; }
+  main .ws-panel > header > .ws-actions.event-filters { flex: 1 1 100%; }
+  main .event-filters .ws-segments { width: 100%; }
+  main .ws-panel { padding: 20px 18px; }
+  main .ws-panel.is-flush > header { padding: 16px 18px; }
+  main .ws-formfoot { margin: 0 -18px -20px; padding: 16px 18px; }
+  .ws-drawer-back .ws-drawer { padding: 24px 20px max(24px, env(safe-area-inset-bottom)); }
+
+  main .coord-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  main .coord-filters > * { width: 100%; min-height: 44px; }
+  main .coord-filters > [type=search], .coord-filters > input:not([type]) { grid-column: 1 / -1; }
+  main .coord-card .coord-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  main .coord-card .coord-stats > div { padding: 10px 12px; }
+
+  .coord-matrix table { font-size: 13px; }
+  .coord-matrix :is(th, td) { padding: 11px 8px !important; white-space: normal !important; }
+
+  .dash-people { min-width: 0 !important; }
+  .dash-people__head { display: none !important; }
+  .dash-people__row { grid-template-columns: auto auto auto minmax(0, 1fr) 44px !important; gap: 6px 14px !important; }
+  .dash-people__row > * { grid-row: 2; }
+  .dash-people__row > :nth-child(2) { grid-row: 1; grid-column: 1 / 5; }
+  .dash-people__row > :nth-child(6) { grid-row: 1 / 3; grid-column: 5; }
+}
+
+/* Tablolar telefonda ve tablette karta döner; hiçbir sütun ekran dışında kalmaz. */
+@media (max-width: 900px) {
+  .data-table:not(.coord-matrix) { overflow: visible; }
+  .data-table:not(.coord-matrix) :is(table, tbody) { display: block; min-width: 0 !important; }
+  .data-table:not(.coord-matrix) thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .data-table:not(.coord-matrix) tbody tr { display: grid; grid-auto-flow: dense; grid-template-columns: repeat(auto-fill, minmax(116px, 1fr)); gap: 12px 16px; padding: 16px 18px; border-bottom: 1px solid #dce5e2; }
+  .data-table:not(.coord-matrix) tbody tr:last-child { border-bottom: 0; }
+  .data-table:not(.coord-matrix) tbody td { display: block; min-width: 0; padding: 0 !important; border: 0; text-align: left; overflow-wrap: anywhere; }
+  .data-table:not(.coord-matrix) td:is(:first-child, :not([data-label])) { grid-column: 1 / -1; }
+  .data-table:not(.coord-matrix) td[data-label]:not(:first-child)::before { content: attr(data-label); display: block; margin-bottom: 3px; color: #566a65; font-size: 12.5px; }
+  .data-table td > .coord-actions > * { flex: 1; max-width: 220px; }
+  .data-table td > select { width: 100%; max-width: 320px; }
+  .data-table:not(.coord-matrix) td:has(> select) { grid-column: 1 / -1; }
+  /* Yönetici listesinde sıralama düğmeleri başlıkta durduğu için görünür kalır. */
+  .table-wrapper.data-table thead { position: static; display: block; width: auto; height: auto; clip-path: none; }
+  .table-wrapper.data-table thead tr { display: flex; gap: 20px; padding: 4px 18px; background: #f7faf9; }
+  .table-wrapper.data-table thead th { padding: 0; }
+  .table-wrapper.data-table thead th:not(:has(button)) { display: none; }
+}

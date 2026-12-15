@@ -55,3 +55,5 @@
     overflow-x: auto;
   }
 }
+
+@media (max-width: 650px) { .volunteer-pagination button { white-space: nowrap; } }

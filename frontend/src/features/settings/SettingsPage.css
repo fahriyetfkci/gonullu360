@@ -46,14 +46,19 @@ button.settings-row:hover, a.settings-row:hover { background: #eff3f3; }
 .settings-placeholder p { color: #7a818d; }
 @media (max-width: 1100px) { .settings-grid { grid-template-columns: minmax(0, 1fr); } .settings-profile { min-height: 0; padding-top: 55px; } }
 @media (max-width: 600px) {
-  .settings-layout { flex-direction: column; }
-  .settings-layout > aside { width: 100% !important; min-height: auto !important; box-sizing: border-box; border-bottom: 1px solid #eee; }
-  .settings-layout > aside nav { display: flex; overflow-x: auto; }
-  .settings-layout > aside nav button { width: auto !important; flex-shrink: 0; }
-  .settings-header { flex-wrap: wrap; padding-top: 14px; }
-  .settings-header > div { flex: 1; padding: 10px !important; }
   .settings-main { padding: 20px 14px; }
   .settings-row, .settings-general h2 { padding-left: 16px; padding-right: 16px; }
   .settings-users th, .settings-users td { padding: 13px 12px; }
   .settings-profile { padding-left: 24px; padding-right: 24px; }
+}
+@media (max-width: 900px) {
+  .settings-content { display: flex; flex-direction: column; }
+  .settings-header { display: contents; }
+  .settings-header .app-topbar { order: -1; border-bottom: 1px solid #eee !important; background: #fff; }
+  .settings-header h1 { padding: 20px 16px 0; font-size: 22px; font-weight: 600; }
+  .settings-edit-link, .settings-row select { min-height: 42px; box-sizing: border-box; display: inline-flex; align-items: center; font-size: 14px; }
+  .settings-profile-edit { padding: 10px; top: 10px; right: 12px; }
+  .settings-contact li, .settings-address > div, .settings-profile-about { font-size: 14px; }
+  .settings-role select { min-height: 42px; }
+  .settings-users small, .settings-demo-note { font-size: 12px; }
 }

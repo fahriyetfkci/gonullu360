@@ -17,6 +17,13 @@ function saveDraft(schema, revision, scope) {
   localStorage.setItem(`${DRAFT_KEY}:${scope}`, JSON.stringify(draft));
   return draft;
 }
+function removeDraft(scope) {
+  try {
+    localStorage.removeItem(`${DRAFT_KEY}:${scope}`);
+  } catch {
+    // Depo kapalıysa silinecek yerel taslak da yoktur.
+  }
+}
 function loadPublishedForm() {
   try {
     const raw = localStorage.getItem(PUBLISHED_KEY);
@@ -39,5 +46,6 @@ export {
   loadDraft,
   loadPublishedForm,
   publishForm,
+  removeDraft,
   saveDraft
 };

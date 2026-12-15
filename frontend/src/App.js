@@ -13,8 +13,21 @@ import VolunteerListPage from './pages/VolunteerListPage';
 import ProfilePage from './pages/ProfilePage';
 import FormBuilderFeature from './features/form-builder/FormBuilderFeature';
 import EventManagementFeature from './features/event-management/EventManagementFeature';
+import ReportsPage from './features/coordinator/ReportsPage';
+import { VolunteerDirectoryPage, VolunteerSearchPage } from './features/coordinator/VolunteersPages';
+import GroupsPage from './features/coordinator/GroupsPage';
+import MapPage from './features/coordinator/MapPage';
+import ApplicationsPage from './features/coordinator/ApplicationsPage';
+import MessagesPage from './features/coordinator/MessagesPage';
+import SecurityPage from './features/coordinator/SecurityPage';
 import LoginPage from './features/auth/LoginPage';
 import { useAuth } from './features/auth/AuthProvider';
+
+const staffRoles = ['ADMIN', 'COORDINATOR'];
+const coordinatorPages = {
+  '#reports': ReportsPage, '#volunteer-search': VolunteerSearchPage, '#groups': GroupsPage, '#map': MapPage,
+  '#applications': ApplicationsPage, '#messages': MessagesPage, '#security': SecurityPage,
+};
 
 function App() {
   const { status, user } = useAuth();
@@ -33,7 +46,7 @@ function App() {
       return 'profile';
     }
 
-    if (hash === '#forms') {
+    if (hash === '#forms' || hash.startsWith('#forms/')) {
       return 'forms';
     }
 
@@ -41,6 +54,7 @@ function App() {
       return 'events';
     }
 
+    if (coordinatorPages[hash]) return hash;
     if (hash.startsWith('#application/')) return 'application';
     if (hash === '#data-entry') return 'data-entry';
     if (hash === '#notifications') return 'notifications';
@@ -49,7 +63,7 @@ function App() {
 
   const [currentPage, setCurrentPage] = useState(getCurrentPage());
   const settingsPages = ['settings', 'profile-edit', 'notification-settings'];
-  const needsSettingsRedirect = status === 'authenticated' && user?.role !== 'ADMIN'
+  const needsSettingsRedirect = status === 'authenticated' && !staffRoles.includes(user?.role)
     && currentPage !== 'public-form' && !settingsPages.includes(currentPage);
 
   useEffect(() => {
@@ -82,6 +96,8 @@ function App() {
   // Other roles currently have access to account settings only.
   if (needsSettingsRedirect) return <SettingsPage />;
 
+  const CoordinatorPage = coordinatorPages[currentPage];
+  if (CoordinatorPage) return <CoordinatorPage />;
   if (currentPage === 'application') return <ApplicationDetailPage key={window.location.hash} />;
   if (currentPage === 'data-entry') return <DataEntryPage />;
   if (currentPage === 'notifications') return <NotificationsPage />;
@@ -90,7 +106,7 @@ function App() {
   if (currentPage === 'profile-edit') return <ProfileEditPage />;
 
   if (currentPage === 'volunteers') {
-    return <VolunteerListPage />;
+    return user.role === 'COORDINATOR' ? <VolunteerDirectoryPage /> : <VolunteerListPage />;
   }
 
   if (currentPage === 'profile') {

@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Sidebar from "../components/Sidebar";
 import Navbar from "../components/Navbar";
+import DataTable from "../components/DataTable";
+import { Icon } from "../components/workspace/Icon";
 import "./VolunteerListPage.css";
 import { apiClient } from '../services/client';
 import { getGroupedVolunteers } from '../services/api';
@@ -205,7 +207,7 @@ export default function VolunteerListPage() {
               </button>
 
               <div className="search-box">
-                <span className="search-icon">🔍</span>
+                <span className="search-icon"><Icon name="search" size={18} /></span>
 
                 <input
                   type="text"
@@ -334,8 +336,8 @@ export default function VolunteerListPage() {
               </button>
             </div>
 
-            <div className="table-wrapper">
-              <table className="volunteer-table">
+            <div>
+              <DataTable className="table-wrapper" tableClassName="volunteer-table">
                 <thead>
                   <tr>
                     <th>
@@ -479,7 +481,7 @@ export default function VolunteerListPage() {
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </DataTable>
 
               {sortedVolunteers.length === 0 && (
                 <div className="empty-state">

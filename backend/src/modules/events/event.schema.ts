@@ -70,6 +70,9 @@ export const listEventsSchema = z.object({
     status: z.enum(["SCHEDULED", "CANCELLED", "COMPLETED", "ARCHIVED"]).optional(),
     groupId: idSchema.optional(),
     search: z.string().trim().max(160).optional(),
+    from: z.string().datetime().optional(),
+    to: z.string().datetime().optional(),
+    order: z.enum(["asc", "desc"]).default("asc"),
   }),
 });
 

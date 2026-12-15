@@ -6,10 +6,12 @@ import { CreateEventGroupBody, EventInput, ListEventsQuery } from "./event.schem
 const eventInclude = {
   groups: { include: { group: true } },
   registrationForm: { select: { id: true, title: true, publishedVersion: true } },
+  _count: { select: { participants: true } },
 } satisfies Prisma.EventInclude;
 
 type EventWithRelations = Prisma.EventGetPayload<{ include: typeof eventInclude }>;
-type SerializedEvent = Omit<EventWithRelations, "groups"> & {
+type SerializedEvent = Omit<EventWithRelations, "groups" | "_count"> & {
+  participantCount: number;
   groups: EventWithRelations["groups"][number]["group"][];
 };
 
@@ -30,8 +32,8 @@ interface EventRecordData {
 }
 
 function serializeEvent(event: EventWithRelations): SerializedEvent {
-  const { groups, ...record } = event;
-  return { ...record, groups: groups.map(({ group }) => group) };
+  const { groups, _count, ...record } = event;
+  return { ...record, participantCount: _count.participants, groups: groups.map(({ group }) => group) };
 }
 
 async function validateReferences(orgId: string, body: EventInput): Promise<void> {
@@ -83,6 +85,9 @@ export async function listEvents(
   const where: Prisma.EventWhereInput = {
     orgId,
     ...(query.status ? { status: query.status as EventStatus } : { status: { not: "ARCHIVED" } }),
+    ...(query.from || query.to
+      ? { startsAt: { ...(query.from ? { gte: new Date(query.from) } : {}), ...(query.to ? { lt: new Date(query.to) } : {}) } }
+      : {}),
     ...(query.groupId ? { groups: { some: { groupId: query.groupId } } } : {}),
     ...(query.search
       ? { OR: [{ name: { contains: query.search, mode: "insensitive" } }, { slug: { contains: query.search, mode: "insensitive" } }] }
@@ -92,7 +97,7 @@ export async function listEvents(
     prisma.event.findMany({
       where,
       include: eventInclude,
-      orderBy: { startsAt: "asc" },
+      orderBy: { startsAt: query.order },
       skip: (query.page - 1) * query.limit,
       take: query.limit,
     }),

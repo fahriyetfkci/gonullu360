@@ -72,12 +72,20 @@ export async function requestPasswordReset(email) {
 export async function logoutSession() {
   const csrfToken = readCookie("csrf_token");
   try {
-    await authClient.post("/logout", null, {
+    await authClient.post("/logout", {}, {
       headers: csrfToken ? { "X-CSRF-Token": csrfToken } : {},
     });
   } finally {
     accessToken = null;
   }
+}
+
+export async function logoutAllSessions() {
+  await refreshSession();
+  const csrfToken = readCookie("csrf_token");
+  await authClient.post("/logout-all", {}, {
+    headers: { Authorization: `Bearer ${accessToken}`, ...(csrfToken ? { "X-CSRF-Token": csrfToken } : {}) },
+  });
 }
 
 export function clearAccessToken() {

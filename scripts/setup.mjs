@@ -18,7 +18,9 @@ try {
         for (const key of ['JWT_ACCESS_SECRET', 'CSRF_SECRET', 'COOKIE_SECRET']) {
           content = content.replace(new RegExp(`^${key}=.*$`, 'm'), `${key}=${randomBytes(32).toString('hex')}`);
         }
-        content = content.replace(/^SEED_ADMIN_PASSWORD=.*$/m, `SEED_ADMIN_PASSWORD=Local!${randomBytes(12).toString('hex')}`);
+        for (const key of ['SEED_ADMIN_PASSWORD', 'SEED_COORDINATOR_PASSWORD']) {
+          content = content.replace(new RegExp(`^${key}=.*$`, 'm'), `${key}=Local!${randomBytes(12).toString('hex')}`);
+        }
       }
       writeFileSync(target, content, { flag: 'wx' });
       console.log(`${target} oluşturuldu.`);

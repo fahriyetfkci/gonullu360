@@ -6,6 +6,7 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '../../database/prisma';
 import { asyncHandler } from '../../shared/asyncHandler';
 import { sendSuccess } from '../../shared/response';
+import { writeAuditLog } from '../auth/audit.service';
 import { organizationContext, OrganizationRequest } from './organization';
 
 const sendCreated = (res: import("express").Response, data: unknown): void => sendSuccess(res, data, 201);
@@ -52,9 +53,10 @@ router.get('/all',asyncHandler(async(req:OrganizationRequest,res)=>{
 router.get('/',asyncHandler(async(req:OrganizationRequest,res)=>{
   const {page,limit,skip}=pageParams(req,10); const search=String(req.query.search||''); const timeFilter=String(req.query.timeFilter||'tümü'); let createdAt:Date|undefined;
   if(timeFilter==='hafta')createdAt=new Date(Date.now()-7*86400000); if(timeFilter==='ay')createdAt=new Date(Date.now()-30*86400000);
-  const where={organizationId:req.organizationId!,...(search?{name:{contains:search,mode:'insensitive' as const}}:{}),...(createdAt?{createdAt:{gte:createdAt}}:{})};
-  const [items,total]=await Promise.all([prisma.application.findMany({where,orderBy:{id:'desc'},skip,take:limit}),prisma.application.count({where})]);
-  return sendSuccess(res, {applications:items.map(applicationDto),pagination:{total,page,limit,totalPages:Math.ceil(total/limit)}});
+  const status=String(req.query.status||'');
+  const base={organizationId:req.organizationId!,...(search?{name:{contains:search,mode:'insensitive' as const}}:{}),...(createdAt?{createdAt:{gte:createdAt}}:{})}; const where={...base,...(status?{status}:{})};
+  const [items,total,groups]=await Promise.all([prisma.application.findMany({where,orderBy:{id:'desc'},skip,take:limit}),prisma.application.count({where}),prisma.application.groupBy({by:['status'],where:base,_count:{_all:true}})]);
+  return sendSuccess(res, {applications:items.map(applicationDto),counts:Object.fromEntries(groups.map(group=>[group.status,group._count._all])),pagination:{total,page,limit,totalPages:Math.ceil(total/limit)}});
 }));
 
 router.get('/:id',asyncHandler(async(req:OrganizationRequest,res)=>{
@@ -63,8 +65,9 @@ router.get('/:id',asyncHandler(async(req:OrganizationRequest,res)=>{
 }));
 
 router.put('/:id/status',asyncHandler(async(req:OrganizationRequest,res)=>{
-  const id=Number(req.params.id); const status=String(req.body?.status); if(!['İşlem Bekliyor','Reddedildi','Aktif Gönüllü'].includes(status))return res.status(400).json({error:'Geçersiz başvuru durumu'});
+  const id=Number(req.params.id); const status=String(req.body?.status); if(!['İşlem Bekliyor','İncelemede','Reddedildi','Aktif Gönüllü'].includes(status))return res.status(400).json({error:'Geçersiz başvuru durumu'});
   const application=await prisma.application.findFirst({where:{id,organizationId:req.organizationId!}}); if(!application)return res.status(404).json({error:'Başvuru bulunamadı'});
+  const audit=(): Promise<void> => writeAuditLog({action:'APPLICATION_STATUS',orgId:req.user!.orgId,userId:req.user!.id,ipAddress:req.ip??'',userAgent:req.headers['user-agent'],metadata:{name:application.name,status}});
   if(status==='Aktif Gönüllü'){
     const volunteerId=await prisma.$transaction(async tx=>{
       const volunteer=await tx.volunteer.create({data:{organizationId:req.organizationId!,name:application.name,city:application.city,gender:application.gender,age:application.age,education:application.education,active:true}});
@@ -72,9 +75,10 @@ router.put('/:id/status',asyncHandler(async(req:OrganizationRequest,res)=>{
       const interests=application.interests?JSON.parse(application.interests):[]; if(Array.isArray(interests)&&interests.length)await tx.volunteerInterest.createMany({data:interests.map((interest:unknown)=>({volunteerId:volunteer.id,interest:String(interest)})),skipDuplicates:true});
       await tx.application.delete({where:{id}}); return volunteer.id;
     });
+    await audit();
     return sendSuccess(res, {status:'Aktif Gönüllü',volunteerId});
   }
-  const updated=await prisma.application.update({where:{id},data:{status}}); return sendSuccess(res, applicationDto(updated));
+  const updated=await prisma.application.update({where:{id},data:{status}}); await audit(); return sendSuccess(res, applicationDto(updated));
 }));
 
 router.post('/',validate(body(application)),asyncHandler(async(req:OrganizationRequest,res)=>{

@@ -8,9 +8,12 @@ import DemographicChart from '../components/DemographicChart';
 import VolunteerList from '../components/VolunteerList';
 import Navbar from '../components/Navbar';
 import Sidebar from '../components/Sidebar';
+import CoordinatorOverview from '../features/coordinator/CoordinatorOverview';
+import { useAuth } from '../features/auth/AuthProvider';
 import './DashboardStates.css';
 
 export default function Dashboard() {
+  const { user } = useAuth();
   const [stats, setStats] = useState(null);
   const [allYearsData, setAllYearsData] = useState(null);
   const [year, setYear] = useState(new Date().getFullYear());
@@ -39,23 +42,24 @@ export default function Dashboard() {
     return () => { active = false; };
   }, [year]);
 
-  return <div style={{display:'flex',width:'100%',minHeight:'100vh',background:'#f5f6fa',overflow:'hidden'}}>
+  return <div style={{display:'flex',width:'100%',minHeight:'100vh',background:'#f5f6fa',overflow:'clip'}}>
     <Sidebar />
     <div style={{flex:1,minWidth:0,display:'flex',flexDirection:'column'}}>
       <Navbar />
       <main style={{width:'100%',padding:24,boxSizing:'border-box',overflowX:'hidden'}}>
         <div style={{marginBottom:24}}><h2 style={{margin:0,color:'#333',fontSize:22}}>Anasayfa <span style={{fontSize:14,color:'#888',fontWeight:400}}>| Hoş Geldin!</span></h2></div>
+        {user?.role === 'COORDINATOR' && <CoordinatorOverview />}
         {loading && !stats && <DashboardSkeleton />}
         {(error || rangeError) && <div role="alert" style={{...messageStyle,color:'#b42318',background:'#fff1f0'}}>{error || rangeError}</div>}
         {stats && <>
           <div style={rowStyle}>
             <div style={cardWrapper}><ActiveVolunteers data={stats.activeVolunteers} /></div>
             <div style={cardWrapper}><CompletedEvents data={stats.completedEvents} /></div>
-            <div style={{flex:'2 1 460px',minWidth:300}}><MonthlyChart data={stats.monthlyVolunteers} year={year} onYearChange={setYear} allYearsData={allYearsData} /></div>
+            <div style={{flex:'2 1 460px',minWidth:'min(300px, 100%)'}}><MonthlyChart data={stats.monthlyVolunteers} year={year} onYearChange={setYear} allYearsData={allYearsData} /></div>
           </div>
           <div style={rowStyle}>
-            <div style={{flex:'1 1 460px',minWidth:300}}><EventParticipation data={stats.eventParticipation} /></div>
-            <div style={{flex:'1 1 360px',minWidth:300}}><DemographicChart data={stats.demographicData} /></div>
+            <div style={{flex:'1 1 460px',minWidth:'min(300px, 100%)'}}><EventParticipation data={stats.eventParticipation} /></div>
+            <div style={{flex:'1 1 360px',minWidth:'min(300px, 100%)'}}><DemographicChart data={stats.demographicData} /></div>
           </div>
           <VolunteerList volunteers={stats.volunteers} pagination={stats.pagination} />
         </>}

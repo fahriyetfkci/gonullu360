@@ -325,6 +325,7 @@ export default function MonthlyChart({
             tick={{ fontSize: 10 }}
             axisLine={false}
             tickLine={false}
+            tickFormatter={(name) => viewMode === 'yıllık' ? name : String(name).slice(0, 3)}
             interval={viewMode === 'yıllık' ? 'preserveStartEnd' : 0}
           />
 

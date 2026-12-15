@@ -9,6 +9,11 @@ import {
   CartesianGrid,
 } from 'recharts';
 
+const shortLabel = (name) => {
+  const text = String(name ?? '');
+  return text.length > 14 ? `${text.slice(0, 13).trimEnd()}…` : text;
+};
+
 function CustomTooltip({ active, payload, label }) {
   if (!active || !payload || payload.length === 0) {
     return null;
@@ -72,7 +77,7 @@ export default function EventParticipation({ data }) {
         Etkinlik Katılım Oranları
       </p>
 
-      <ResponsiveContainer width="100%" height={220}>
+      <ResponsiveContainer width="100%" height={270}>
         <BarChart
           data={safeData}
           margin={{
@@ -91,6 +96,10 @@ export default function EventParticipation({ data }) {
           <XAxis
             dataKey="name"
             tick={{ fontSize: 10 }}
+            tickFormatter={shortLabel}
+            angle={-40}
+            textAnchor="end"
+            height={70}
             axisLine={false}
             tickLine={false}
             interval={0}

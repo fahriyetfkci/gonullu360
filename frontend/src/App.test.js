@@ -28,6 +28,25 @@ test.each(['VOLUNTEER', 'STK_PRESIDENT'])('opens settings without admin manageme
   expect(screen.queryByRole('button', { name: /Form Yönetimi/ })).not.toBeInTheDocument();
 });
 
+test('coordinator sees the operation menu and opens coordinator pages', async () => {
+  mockUserRole = 'COORDINATOR';
+  window.location.hash = '#groups';
+  render(<App />);
+  expect(await screen.findByRole('heading', { level: 1, name: 'Gönüllü Gruplama' })).toBeInTheDocument();
+  expect(window.location.hash).toBe('#groups');
+  for (const label of ['Anasayfa', 'Raporlar', 'Gönüllü Listesi', 'Gönüllü Ara', 'Gönüllü Gruplama', 'Gönüllü Haritası', 'Etkinlik Yönetimi', 'Başvurular', 'Form Yönetimi', 'Veri Girişi', 'Bildirim ve İletişim', 'Güvenlik ve Yedekleme', 'Ayarlar']) {
+    expect(screen.getByRole('button', { name: new RegExp(label) })).toBeInTheDocument();
+  }
+});
+
+test.each(['#users', '#messages', '#groups'])('volunteer cannot open %s', async hash => {
+  mockUserRole = 'VOLUNTEER';
+  window.location.hash = hash;
+  render(<App />);
+  expect(await screen.findByText('Genel Ayarlar')).toBeInTheDocument();
+  expect(window.location.hash).toBe('#settings');
+});
+
 test('non-admin can open profile edit directly', async () => {
   mockUserRole = 'VOLUNTEER';
   window.location.hash = '#settings/profile-edit';

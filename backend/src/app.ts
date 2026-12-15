@@ -14,7 +14,8 @@ import applications from './modules/community/application.router';
 import { dashboardRouter } from './modules/community/dashboard.router';
 import { notificationRouter } from './modules/community/notification.router';
 import { authenticate } from './middleware/authenticate';
-import { authorize } from './middleware/authorize';
+import { authorize, STAFF_ROLES } from './middleware/authorize';
+import { coordinationRouter } from './modules/coordination/coordination.router';
 import { submissionRouter } from './modules/forms/submission.router';
 import { profileRouter } from './modules/account/profile.router';
 
@@ -49,10 +50,11 @@ export function createApp(): express.Application {
   app.use("/api/auth", authRouter);
   app.use("/api/forms", formRouter);
   app.use("/api/events", eventRouter);
-  app.use('/api/volunteers', authenticate, authorize('ADMIN'), volunteers);
-  app.use('/api/applications', authenticate, authorize('ADMIN'), applications);
-  app.use('/api/dashboard', authenticate, authorize('ADMIN'), dashboardRouter);
-  app.use('/api/notifications', authenticate, authorize('ADMIN'), notificationRouter);
+  app.use('/api/volunteers', authenticate, authorize(...STAFF_ROLES), volunteers);
+  app.use('/api/applications', authenticate, authorize(...STAFF_ROLES), applications);
+  app.use('/api/dashboard', authenticate, authorize(...STAFF_ROLES), dashboardRouter);
+  app.use('/api/coordination', authenticate, authorize(...STAFF_ROLES), coordinationRouter);
+  app.use('/api/notifications', authenticate, authorize(...STAFF_ROLES), notificationRouter);
   app.use(notFoundHandler);
   app.use(errorHandler);
   return app;

@@ -2,10 +2,13 @@ import { z } from 'zod';
 import { validate } from '../../middleware/validate';
 import { body, person, profile, education } from './community.schema';
 import { Router, Request } from 'express';
+import { Prisma } from '@prisma/client';
 import { prisma } from '../../database/prisma';
 import { getVolunteerProfile, updateVolunteerProfile, VolunteerProfileUpdate } from './profile.service';
 import { asyncHandler } from '../../shared/asyncHandler';
 import { sendSuccess } from '../../shared/response';
+import { writeAuditLog } from '../auth/audit.service';
+import { syncGroupCounts } from '../coordination/group.service';
 import { organizationContext, OrganizationRequest } from './organization';
 
 const sendCreated = (res: import("express").Response, data: unknown): void => sendSuccess(res, data, 201);
@@ -41,7 +44,7 @@ router.get('/grouped', asyncHandler(async (req: OrganizationRequest, res) => {
   const startDate = req.query.startDate ? new Date(`${req.query.startDate}T00:00:00Z`) : null;
   const endDate = req.query.endDate ? new Date(`${req.query.endDate}T23:59:59Z`) : null;
   const includeVolunteers = !status || status === 'Aktif Gönüllü';
-  const includeApplications = !status || status === 'İşlem Bekliyor' || status === 'Reddedildi';
+  const includeApplications = !status || status === 'İşlem Bekliyor' || status === 'İncelemede' || status === 'Reddedildi';
 
   const values: unknown[] = [];
   const parameter = (value: unknown): string => {
@@ -110,16 +113,23 @@ router.get('/', asyncHandler(async (req: OrganizationRequest, res) => {
     ...(city ? { city } : {}),
     ...(gender ? { gender } : {}),
     ...(age ? { age } : {}),
+    ...(req.query.education ? { education: String(req.query.education) } : {}),
+    ...(['true', 'false'].includes(String(req.query.active)) ? { active: req.query.active === 'true' } : {}),
   };
-  const [items, total, cityRows] = await Promise.all([
-    prisma.volunteer.findMany({ where, orderBy: { id: 'desc' }, skip, take: limit }),
+  const orderBy: Prisma.VolunteerOrderByWithRelationInput =
+    req.query.sort === 'name' ? { name: 'asc' }
+      : req.query.sort === 'participation' ? { participants: { _count: 'desc' } }
+        : req.query.sort === 'youngest' ? { age: 'asc' } : { id: 'desc' };
+  const [items, total, cityRows, educationRows] = await Promise.all([
+    prisma.volunteer.findMany({ where, orderBy: [orderBy, { id: 'desc' }], skip, take: limit, include: { profile: { select: { phone: true, email: true } }, _count: { select: { participants: true } } } }),
     prisma.volunteer.count({ where }),
     prisma.volunteer.findMany({ where: { organizationId: req.organizationId!, city: { not: '' } }, distinct: ['city'], select: { city: true }, orderBy: { city: 'asc' } }),
+    prisma.volunteer.findMany({ where: { organizationId: req.organizationId! }, distinct: ['education'], select: { education: true }, orderBy: { education: 'asc' } }),
   ]);
   return sendSuccess(res, {
-    volunteers: items.map(volunteerDto),
+    volunteers: items.map(item => ({ ...volunteerDto(item), education: item.education, phone: item.profile?.phone ?? null, email: item.profile?.email ?? null, eventCount: item._count.participants })),
     pagination: { total, page, limit, totalPages: Math.ceil(total / limit) },
-    filterOptions: { cities: cityRows.map(item => item.city) },
+    filterOptions: { cities: cityRows.map(item => item.city), educations: educationRows.map(item => item.education) },
   });
 }));
 
@@ -202,8 +212,13 @@ router.put('/:id', validate(body(person.partial().extend({ active: z.boolean().o
 
 router.delete('/:id', asyncHandler(async (req: OrganizationRequest, res) => {
   const id = Number(req.params.id);
-  if (!await prisma.volunteer.count({ where: { id, organizationId: req.organizationId! } })) return res.status(404).json({ error: 'Gönüllü bulunamadı' });
-  await prisma.volunteer.delete({ where: { id } });
+  const volunteer = await prisma.volunteer.findFirst({ where: { id, organizationId: req.organizationId! }, select: { name: true } });
+  if (!volunteer) return res.status(404).json({ error: 'Gönüllü bulunamadı' });
+  await prisma.$transaction(async tx => {
+    await tx.volunteer.delete({ where: { id } });
+    await syncGroupCounts(tx, req.organizationId!);
+  });
+  await writeAuditLog({ action: 'VOLUNTEER_DELETE', orgId: req.user!.orgId, userId: req.user!.id, ipAddress: req.ip ?? '', userAgent: req.headers['user-agent'], metadata: { name: volunteer.name } });
   return sendSuccess(res, { message: 'Gönüllü silindi' });
 }));
 

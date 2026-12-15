@@ -82,6 +82,8 @@ test('gerçek PostgreSQL/Redis: giriş, başvuru, profil, form, dosya, etkinlik 
     const fileBytes = Buffer.from('%PDF-1.4\nIntegration fixture\n%%EOF');
     await request(app).post(`/api/forms/${formId}/submissions`).send({ version: 1, answers: { name: 'Katılımcı' }, files: [{ fieldId: 'cv', name: 'cv.pdf', base64: fileBytes.toString('base64') }] }).expect(201);
     await request(app).get(`/api/forms/${formId}/submissions`).set(other).expect(404);
+    await request(app).delete(`/api/forms/${formId}`).set(other).expect(404);
+    await request(app).delete(`/api/forms/${formId}`).expect(401);
     const responses = await request(app).get(`/api/forms/${formId}/submissions`).set(auth).expect(200);
     assert.equal(responses.body.data.total, 1);
     const response = responses.body.data.items[0];
@@ -94,6 +96,12 @@ test('gerçek PostgreSQL/Redis: giriş, başvuru, profil, form, dosya, etkinlik 
     await request(app).get(`/api/events/${event.body.data.id}`).set(other).expect(404);
     const events = await request(app).get('/api/events').set(auth).expect(200);
     assert.equal(events.body.data.items.length, 1);
+    assert.equal(events.body.data.items[0].participantCount, 0);
+    const tomorrow = new Date(Date.now() + 86400000).toISOString();
+    assert.equal((await request(app).get('/api/events').query({ from: tomorrow }).set(auth).expect(200)).body.data.items.length, 0);
+    assert.equal((await request(app).get('/api/events').query({ to: tomorrow, order: 'desc' }).set(auth).expect(200)).body.data.items.length, 1);
+    assert.deepEqual((await request(app).get(`/api/events/${event.body.data.id}/participants`).set(auth).expect(200)).body.data, []);
+    await request(app).get(`/api/events/${event.body.data.id}/participants`).set(other).expect(404);
     const stats = await request(app).get('/api/dashboard/stats').set(auth).expect(200);
     assert.equal(stats.body.data.activeVolunteers.total, 1);
     assert.equal(stats.body.data.completedEvents.target, 1);
@@ -104,6 +112,11 @@ test('gerçek PostgreSQL/Redis: giriş, başvuru, profil, form, dosya, etkinlik 
     const notification = await prisma.notification.create({ data: { organizationId: ids[0], userId: me.body.data.id, message: 'Test bildirimi' } });
     await request(app).put(`/api/notifications/${notification.id}/read`).set(other).expect(404);
     await request(app).put(`/api/notifications/${notification.id}/read`).set(auth).expect(200);
+    await request(app).delete(`/api/forms/${formId}`).set(auth).expect(200);
+    await request(app).delete(`/api/forms/${formId}`).set(auth).expect(404);
+    assert.equal((await request(app).get('/api/forms/published').query({ organizationSlug: slug, clientFormId: schema.id }).expect(200)).body.data, null);
+    assert.equal(await prisma.formSubmission.count({ where: { formId } }), 0);
+    assert.equal((await prisma.event.findUnique({ where: { id: event.body.data.id } })).registrationFormId, null);
     const refreshed = await agent.post('/api/auth/refresh').expect(200);
     const csrfCookie = refreshed.headers['set-cookie'].find(cookie => cookie.startsWith('csrf_token='));
     const csrf = decodeURIComponent(csrfCookie.split(';')[0].slice('csrf_token='.length));

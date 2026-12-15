@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { getNotifications, markNotificationRead } from '../services/api';
 
+import { Icon } from './workspace/Icon';
 import { useAuth } from '../features/auth/AuthProvider';
 
 export default function Navbar({ user, notifications }) {
@@ -15,7 +16,7 @@ export default function Navbar({ user, notifications }) {
       return;
     }
 
-    if (sessionUser?.role !== 'ADMIN') {
+    if (!['ADMIN', 'COORDINATOR'].includes(sessionUser?.role)) {
       setManagerNotifications([]);
       return;
     }
@@ -39,7 +40,7 @@ export default function Navbar({ user, notifications }) {
   ).length;
 
   const displayedUser = user || sessionUser || { name: 'Yönetici', role: 'ADMIN', photo: null };
-  const displayedRole = String(displayedUser.role).toUpperCase() === 'ADMIN' ? 'Yönetici' : displayedUser.role;
+  const displayedRole = { ADMIN: 'Yönetici', COORDINATOR: 'Gönüllü Koordinatörü', VOLUNTEER: 'Gönüllü' }[String(displayedUser.role).toUpperCase()] || displayedUser.role;
 
   const handleProfileClick = () => {
     setShowProfileMenu((previous) => !previous);
@@ -65,6 +66,7 @@ export default function Navbar({ user, notifications }) {
 
   return (
     <div
+      className="app-topbar"
       style={{
         display: 'flex',
         justifyContent: 'flex-end',
@@ -74,13 +76,18 @@ export default function Navbar({ user, notifications }) {
         minHeight: 52,
         backgroundColor: '#fff',
         borderBottom: '1px solid #eee',
-        position: 'relative',
       }}
     >
       {/* Profil alanı */}
-      <div
+      <button
+        type="button"
+        aria-label={`Hesap menüsü, ${displayedUser.name}`}
+        aria-expanded={showProfileMenu}
         onClick={handleProfileClick}
         style={{
+          border: 0,
+          font: 'inherit',
+          textAlign: 'left',
           display: 'flex',
           alignItems: 'center',
           gap: 10,
@@ -98,12 +105,12 @@ export default function Navbar({ user, notifications }) {
             width: 40,
             height: 40,
             borderRadius: '50%',
-            backgroundColor: '#f1f3f5',
+            backgroundColor: '#e3f0ed',
+            color: '#085a51',
             overflow: 'hidden',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            border: '1px solid #ddd',
             flexShrink: 0,
           }}
         >
@@ -118,19 +125,13 @@ export default function Navbar({ user, notifications }) {
               }}
             />
           ) : (
-            <span
-              style={{
-                fontSize: 20,
-                color: '#888',
-              }}
-            >
-              👤
-            </span>
+            <Icon name="person" size={22} />
           )}
         </div>
 
         {/* Kullanıcı adı ve rol */}
         <div
+          className="app-topbar__name"
           style={{
             display: 'flex',
             flexDirection: 'column',
@@ -161,8 +162,8 @@ export default function Navbar({ user, notifications }) {
         {/* Açılır ok */}
         <span
           style={{
-            fontSize: 12,
-            color: '#888',
+            display: 'flex',
+            color: '#666',
             marginLeft: 2,
             transform: showProfileMenu
               ? 'rotate(180deg)'
@@ -170,18 +171,23 @@ export default function Navbar({ user, notifications }) {
             transition: 'transform 0.2s ease',
           }}
         >
-          ▼
+          <Icon name="down" size={16} />
         </span>
-      </div>
+      </button>
 
       {/* Bildirim ikonu en sağda */}
-      <div
+      <button
+        type="button"
+        aria-label={unreadCount > 0 ? `Bildirimler, ${unreadCount} okunmamış` : 'Bildirimler'}
+        aria-expanded={showNotifications}
         style={{
           position: 'relative',
           cursor: 'pointer',
           display: 'flex',
           alignItems: 'center',
-          padding: 6,
+          padding: 8,
+          border: 0,
+          color: '#444',
           borderRadius: 8,
           backgroundColor: showNotifications
             ? '#f5f7f7'
@@ -189,7 +195,7 @@ export default function Navbar({ user, notifications }) {
         }}
         onClick={handleNotificationsClick}
       >
-        <span style={{ fontSize: 21 }}>🔔</span>
+        <Icon name="bell" size={22} />
 
         {unreadCount > 0 && (
           <span
@@ -213,15 +219,15 @@ export default function Navbar({ user, notifications }) {
             {unreadCount}
           </span>
         )}
-      </div>
+      </button>
 
       {/* Profil menüsü */}
       {showProfileMenu && (
         <div
           style={{
             position: 'absolute',
-            top: 66,
-            right: 72,
+            top: 60,
+            right: 16,
             width: 190,
             backgroundColor: '#fff',
             border: '1px solid #eee',
@@ -262,7 +268,7 @@ export default function Navbar({ user, notifications }) {
           {[
             {
               label: 'Çıkış Yap',
-              icon: '🚪',
+              icon: 'logout',
               color: '#e74c3c',
             },
           ].map((item) => (
@@ -295,7 +301,7 @@ export default function Navbar({ user, notifications }) {
                   '#fff';
               }}
             >
-              <span>{item.icon}</span>
+              <Icon name={item.icon} size={17} />
               <span>{item.label}</span>
             </button>
           ))}
@@ -307,12 +313,12 @@ export default function Navbar({ user, notifications }) {
         <div
           style={{
             position: 'absolute',
-            top: 66,
-            right: 24,
+            top: 60,
+            right: 16,
             backgroundColor: '#fff',
             border: '1px solid #eee',
             borderRadius: 10,
-            width: 320,
+            width: 'min(320px, calc(100vw - 32px))',
             maxHeight: 400,
             overflowY: 'auto',
             zIndex: 100,
@@ -374,7 +380,7 @@ export default function Navbar({ user, notifications }) {
                     color: '#aaa',
                   }}
                 >
-                  {notification.created_at || ''}
+                  {notification.created_at ? new Date(notification.created_at).toLocaleString('tr-TR', { dateStyle: 'long', timeStyle: 'short' }) : ''}
                 </span>
               </div>
             ))

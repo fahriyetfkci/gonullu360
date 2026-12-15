@@ -1,83 +1,127 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import logo from "../assets/gonullu360-logo.png";
 import logoIcon from "../assets/logo-icon.png";
+import { Icon } from "./workspace/Icon";
 import { useAuth } from "../features/auth/AuthProvider";
+import "./shell.css";
+
+const MOBILE_QUERY = "(max-width: 900px)";
+
+function useIsMobile() {
+  const [isMobile, setIsMobile] = useState(() => Boolean(window.matchMedia?.(MOBILE_QUERY)?.matches));
+  useEffect(() => {
+    const query = window.matchMedia?.(MOBILE_QUERY);
+    if (!query) return undefined;
+    const update = () => setIsMobile(query.matches);
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+  return isMobile;
+}
 
 const menuItems = [
   {
-    icon: "🏠",
+    icon: "home",
     label: "Anasayfa",
     page: "dashboard",
   },
   {
-    icon: "👥",
+    icon: "people",
     label: "Gönüllü Gruplama",
     page: "volunteers",
   },
   {
-    icon: "📝",
+    icon: "edit",
     label: "Veri Girişi",
     page: "data-entry",
   },
   {
-    icon: "📅",
+    icon: "calendar",
     label: "Etkinlik Yönetimi",
     page: "events",
   },
   {
-    icon: "📋",
+    icon: "form",
     label: "Form Yönetimi",
     page: "forms",
   },
   {
-    icon: "✉️",
+    icon: "mail",
     label: "Bildirim ve İletişim",
     page: "notifications",
   },
   {
-    icon: "⚙",
+    icon: "sliders",
     label: "Ayarlar",
     page: "settings",
   },
   {
-    icon: "🚪",
+    icon: "logout",
     label: "Çıkış",
     page: "logout",
     color: "#e74c3c",
   },
 ];
 
+// section, grubun ilk öğesinin üzerinde başlık olarak gösterilir.
+const coordinatorMenuItems = [
+  { section: "Genel", icon: "home", label: "Anasayfa", page: "dashboard" },
+  { icon: "chart", label: "Raporlar", page: "reports" },
+  { section: "Gönüllüler", icon: "people", label: "Gönüllü Listesi", page: "volunteers" },
+  { icon: "search", label: "Gönüllü Ara", page: "volunteer-search" },
+  { icon: "group", label: "Gönüllü Gruplama", page: "groups" },
+  { icon: "map", label: "Gönüllü Haritası", page: "map" },
+  { section: "Operasyon", icon: "calendar", label: "Etkinlik Yönetimi", page: "events" },
+  { icon: "inbox", label: "Başvurular", page: "applications" },
+  { icon: "form", label: "Form Yönetimi", page: "forms" },
+  { icon: "edit", label: "Veri Girişi", page: "data-entry" },
+  { section: "İletişim", icon: "mail", label: "Bildirim ve İletişim", page: "messages" },
+  { section: "Yönetim", icon: "shield", label: "Güvenlik ve Yedekleme", page: "security" },
+  { icon: "sliders", label: "Ayarlar", page: "settings" },
+  { icon: "logout", label: "Çıkış", page: "logout", color: "#e74c3c" },
+];
+
 export default function Sidebar() {
   const { logout, user } = useAuth();
-  const visibleMenuItems = menuItems.filter(item => user?.role === 'ADMIN' || ['settings', 'logout'].includes(item.page));
+  const isCoordinator = user?.role === 'COORDINATOR';
+  const visibleMenuItems = isCoordinator ? coordinatorMenuItems : menuItems.filter(item => user?.role === 'ADMIN' || ['settings', 'logout'].includes(item.page));
   const [isOpen, setIsOpen] = useState(true);
+  const isMobile = useIsMobile();
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const menuButton = useRef(null), closeButton = useRef(null);
+  const expanded = isMobile || isOpen;
+
+  const closeDrawer = () => {
+    setDrawerOpen(false);
+    menuButton.current?.focus();
+  };
+
+  useEffect(() => {
+    if (!drawerOpen) return undefined;
+    closeButton.current?.focus();
+    const onKey = (event) => { if (event.key === "Escape") closeDrawer(); };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [drawerOpen]);
 
   const getCurrentPage = () => {
     const pageFromHash = window.location.hash.replace("#", "");
     if (pageFromHash === "settings" || pageFromHash.startsWith("settings/")) return "settings";
 
-    if (pageFromHash === "volunteers") {
-      return "volunteers";
-    }
-
-    if (pageFromHash === "forms") {
-      return "forms";
-    }
-
-    if (pageFromHash === "events") {
-      return "events";
-    }
-
-    if (["data-entry", "notifications"].includes(pageFromHash)) return pageFromHash;
-    if (pageFromHash.startsWith("profile/") || pageFromHash.startsWith("application/")) return "volunteers";
+    if (pageFromHash.startsWith("forms/")) return "forms";
+    if (pageFromHash.startsWith("profile/")) return "volunteers";
+    if (pageFromHash.startsWith("application/")) return isCoordinator ? "applications" : "volunteers";
+    if (isCoordinator && pageFromHash === "notifications") return "messages";
+    if (visibleMenuItems.some((item) => item.page === pageFromHash)) return pageFromHash;
     return "dashboard";
   };
 
-  const [currentPage, setCurrentPage] = useState(getCurrentPage());
+  const [, setHash] = useState(window.location.hash);
+  const currentPage = getCurrentPage();
 
   useEffect(() => {
     const handleHashChange = () => {
-      setCurrentPage(getCurrentPage());
+      setHash(window.location.hash);
     };
 
     window.addEventListener("hashchange", handleHashChange);
@@ -88,40 +132,32 @@ export default function Sidebar() {
   }, []);
 
   const handleMenuClick = (item) => {
-    if (item.page === "settings") { window.location.hash = "settings"; return; }
-    if (["data-entry", "notifications"].includes(item.page)) { window.location.hash = item.page; return; }
-    if (item.page === "dashboard") {
-      window.location.hash = "dashboard";
-      return;
-    }
-
-    if (item.page === "volunteers") {
-      window.location.hash = "volunteers";
-      return;
-    }
-
-    if (item.page === "forms") {
-      window.location.hash = "forms";
-      return;
-    }
-
-    if (item.page === "events") {
-      window.location.hash = "events";
-      return;
-    }
-
     if (item.page === "logout") {
       void logout().catch(() => undefined);
       return;
     }
-
-    console.log(`${item.label} sayfası henüz hazırlanmadı.`);
+    window.location.hash = item.page;
+    if (isMobile) {
+      setDrawerOpen(false);
+      window.scrollTo(0, 0);
+    }
   };
 
   return (
+    <>
+    {isMobile && (
+      <div className="app-menu">
+        <button type="button" ref={menuButton} aria-label="Menüyü aç" aria-expanded={drawerOpen} onClick={() => setDrawerOpen(true)}><Icon name="menu" size={24} /></button>
+        <img src={logo} alt="Gönüllü 360" />
+      </div>
+    )}
+    {isMobile && drawerOpen && <div className="app-backdrop" onClick={closeDrawer} />}
     <aside
+      className={`app-sidebar${drawerOpen ? " is-open" : ""}`}
+      aria-label="Ana menü"
+      onBlur={(event) => { if (isMobile && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setDrawerOpen(false); }}
       style={{
-        width: isOpen ? 220 : 64,
+        width: expanded ? 220 : 64,
         minHeight: "100vh",
         flexShrink: 0,
         display: "flex",
@@ -137,15 +173,15 @@ export default function Sidebar() {
         style={{
           display: "flex",
           alignItems: "center",
-          justifyContent: isOpen ? "space-between" : "center",
+          justifyContent: expanded ? "space-between" : "center",
           minWidth: 0,
           minHeight: 54,
           marginBottom: 22,
-          padding: isOpen ? "0 12px 0 14px" : "0",
+          padding: expanded ? "0 12px 0 14px" : "0",
           whiteSpace: "nowrap",
         }}
       >
-        {isOpen ? (
+        {expanded ? (
           <img
             src={logo}
             alt="Gönüllü 360"
@@ -170,7 +206,11 @@ export default function Sidebar() {
           />
         )}
 
-        {isOpen && (
+        {isMobile && (
+          <button type="button" ref={closeButton} className="app-sidebar__close" aria-label="Menüyü kapat" onClick={closeDrawer}><Icon name="close" size={22} /></button>
+        )}
+
+        {expanded && !isMobile && (
           <button
             type="button"
             onClick={() => setIsOpen(false)}
@@ -191,7 +231,7 @@ export default function Sidebar() {
           </button>
         )}
 
-        {!isOpen && (
+        {!expanded && (
           <button
             type="button"
             onClick={() => setIsOpen(true)}
@@ -215,7 +255,7 @@ export default function Sidebar() {
         )}
       </div>
 
-      {isOpen && (
+      {expanded && !isCoordinator && (
         <p
           style={{
             margin: "0 0 8px",
@@ -233,10 +273,14 @@ export default function Sidebar() {
           const isActive = currentPage === item.page;
 
           return (
+            <React.Fragment key={item.page}>
+            {expanded && item.section && (
+              <p style={{ margin: "12px 0 4px", padding: "0 16px", color: "#777777", fontSize: 11, fontWeight: 600 }}>{item.section}</p>
+            )}
             <button
-              key={item.page}
               type="button"
-              title={!isOpen ? item.label : ""}
+              aria-current={isActive ? "page" : undefined}
+              title={!expanded ? item.label : ""}
               onClick={() => handleMenuClick(item)}
               style={{
                 boxSizing: "border-box",
@@ -245,7 +289,7 @@ export default function Sidebar() {
                 display: "flex",
                 alignItems: "center",
                 gap: 12,
-                padding: isOpen ? "10px 16px" : "10px 18px",
+                padding: expanded ? "10px 16px" : "10px 18px",
                 borderTop: "none",
                 borderRight: "none",
                 borderBottom: "none",
@@ -263,21 +307,15 @@ export default function Sidebar() {
                 whiteSpace: "nowrap",
               }}
             >
-              <span
-                style={{
-                  minWidth: 20,
-                  fontSize: 18,
-                  textAlign: "center",
-                }}
-              >
-                {item.icon}
-              </span>
+              <Icon name={item.icon} size={20} />
 
-              {isOpen && <span>{item.label}</span>}
+              {expanded && <span>{item.label}</span>}
             </button>
+            </React.Fragment>
           );
         })}
       </nav>
     </aside>
+    </>
   );
 }

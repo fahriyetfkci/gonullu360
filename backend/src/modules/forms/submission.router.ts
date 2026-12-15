@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { extname, basename } from 'node:path';
 import { prisma } from '../../database/prisma';
 import { authenticate } from '../../middleware/authenticate';
-import { authorize } from '../../middleware/authorize';
+import { authorize, STAFF_ROLES } from '../../middleware/authorize';
 import { globalRateLimit } from '../../middleware/rateLimiter';
 import { asyncHandler } from '../../shared/asyncHandler';
 import { ConflictError, NotFoundError, ValidationError } from '../../shared/errors';
@@ -61,7 +61,7 @@ submissionRouter.post('/:id/submissions', globalRateLimit, express.json({ limit:
   sendSuccess(res, saved, 201);
 }));
 
-submissionRouter.get('/:id/submissions', authenticate, authorize('ADMIN'), asyncHandler(async (req, res) => {
+submissionRouter.get('/:id/submissions', authenticate, authorize(...STAFF_ROLES), asyncHandler(async (req, res) => {
   const formId = String(req.params.id);
   if (!await prisma.form.count({ where: { id: formId, orgId: req.user!.orgId } })) throw new NotFoundError('Form bulunamadı');
   const page = z.coerce.number().int().positive().max(100000).parse(req.query.page ?? 1);
@@ -72,7 +72,7 @@ submissionRouter.get('/:id/submissions', authenticate, authorize('ADMIN'), async
   sendSuccess(res, { items, page, total, totalPages: Math.ceil(total / 20) });
 }));
 
-submissionRouter.get('/:id/submissions/:submissionId/files/:fileId', authenticate, authorize('ADMIN'), asyncHandler(async (req, res) => {
+submissionRouter.get('/:id/submissions/:submissionId/files/:fileId', authenticate, authorize(...STAFF_ROLES), asyncHandler(async (req, res) => {
   const file = await prisma.formSubmissionFile.findFirst({ where: { id: String(req.params.fileId), submissionId: String(req.params.submissionId), submission: { formId: String(req.params.id), form: { orgId: req.user!.orgId } } } });
   if (!file) throw new NotFoundError('Dosya bulunamadı');
   res.setHeader('Cache-Control', 'no-store');

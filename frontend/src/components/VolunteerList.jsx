@@ -256,8 +256,9 @@ export default function VolunteerList({
       </div>
 
       <div style={{ overflowX: 'auto' }}>
-        <div style={{ minWidth: 760 }}>
+        <div className="dash-people" style={{ minWidth: 760 }}>
           <div
+            className="dash-people__head"
             style={{
               display: 'grid',
               gridTemplateColumns:
@@ -313,6 +314,7 @@ export default function VolunteerList({
             visibleVolunteers.map((volunteer, index) => (
               <div
                 key={volunteer.id || `${volunteer.name}-${index}`}
+                className="dash-people__row"
                 style={{
                   display: 'grid',
                   gridTemplateColumns:

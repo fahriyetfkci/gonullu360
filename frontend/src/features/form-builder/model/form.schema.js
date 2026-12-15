@@ -1,11 +1,11 @@
 const FIELD_CATALOG = [
-  { type: "full_name", label: "Ad Soyad", shortLabel: "Aa" },
-  { type: "email", label: "Email", shortLabel: "@" },
-  { type: "phone", label: "Telefon", shortLabel: "\u260E" },
-  { type: "multiple_choice", label: "\xC7oktan Se\xE7meli Soru", shortLabel: "\u25CF" },
-  { type: "date", label: "Tarih Se\xE7ici", shortLabel: "\u25A3" },
-  { type: "file", label: "Dosya Y\xFCkleme (\xF6r. CV y\xFCkleme)", shortLabel: "\u21A5" },
-  { type: "long_text", label: "A\xE7\u0131k U\xE7lu Soru", shortLabel: "\xB6" }
+  { type: "full_name", label: "Ad Soyad" },
+  { type: "email", label: "E-posta" },
+  { type: "phone", label: "Telefon" },
+  { type: "multiple_choice", label: "\xC7oktan Se\xE7meli Soru" },
+  { type: "date", label: "Tarih Se\xE7ici" },
+  { type: "file", label: "Dosya Y\xFCkleme" },
+  { type: "long_text", label: "A\xE7\u0131k U\xE7lu Soru" }
 ];
 function createId(prefix) {
   const randomId = window.crypto?.randomUUID?.()
@@ -38,30 +38,45 @@ function createEmptyForm() {
   return {
     schemaVersion: 1,
     id: createId("form"),
-    title: "Yeni Form Olu\u015Ftur",
+    title: "",
     description: "",
     sections: [
-      { id: createId("section"), title: "", fields: [] },
       { id: createId("section"), title: "", fields: [] }
     ]
   };
 }
-function isFormPublishable(schema) {
-  if (schema.title.trim().length < 2) return false;
+const FIELD_ICONS = { full_name: "person", email: "at", phone: "telephone", multiple_choice: "choice", date: "calendar", file: "upload", long_text: "paragraph" };
+const FIELD_GROUPS = [
+  { label: "Kişi bilgileri", types: ["full_name", "email", "phone"] },
+  { label: "Sorular", types: ["multiple_choice", "long_text", "date", "file"] },
+];
+const typeLabel = (type) => FIELD_CATALOG.find((item) => item.type === type)?.label ?? type;
+
+/** Yayını engelleyen ilk sorun; yoksa null. Sunucudaki isFormDefinitionPublishable ile aynı kurallar. */
+function publishProblem(schema) {
+  if (schema.title.trim().length < 2) return { text: "Yayınlamadan önce forma bir ad verin." };
   const fields = schema.sections.flatMap((section) => section.fields);
-  if (fields.length === 0) return false;
-  return fields.every((field) => {
-    if (!field.label.trim()) return false;
-    if (field.type === "multiple_choice") {
-      return field.options?.length > 0 && field.options.every((option) => option.trim().length > 0);
-    }
-    return field.type !== "file" || Boolean(field.fileSettings);
-  });
+  if (!fields.length) return { text: "Yayınlamak için en az bir soru ekleyin." };
+  const broken = fields.find((field) => field.type === "multiple_choice" && (!field.options?.length || field.options.some((option) => !option.trim())));
+  return broken ? { fieldId: broken.id, text: `“${broken.label}” sorusunda boş bir seçenek var.` } : null;
 }
+
+// Sunucudan dönen JSON'un anahtar sırası farklı olabilir; karşılaştırmadan önce sıralanır.
+function canonical(value) {
+  if (Array.isArray(value)) return value.map(canonical);
+  if (!value || typeof value !== "object") return value;
+  return Object.fromEntries(Object.keys(value).sort().filter((key) => value[key] !== undefined && value[key] !== "").map((key) => [key, canonical(value[key])]));
+}
+const sameForm = (a, b) => JSON.stringify(canonical(a)) === JSON.stringify(canonical(b));
+
 export {
   FIELD_CATALOG,
+  FIELD_GROUPS,
+  FIELD_ICONS,
   createEmptyForm,
   createField,
   createId,
-  isFormPublishable
+  publishProblem,
+  sameForm,
+  typeLabel
 };
