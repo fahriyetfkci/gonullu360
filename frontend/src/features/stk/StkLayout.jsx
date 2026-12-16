@@ -84,7 +84,7 @@ export default function StkLayout({ activePage, title, children }) {
   const go = page => { window.location.hash = page; setMenuOpen(false); };
 
   return (
-    <div className="stk-shell" data-theme={theme}>
+    <div className="stk-shell" data-theme={theme} lang="tr">
       {menuOpen && <button type="button" className="stk-backdrop" aria-label="Menüyü kapat" onClick={() => setMenuOpen(false)} />}
 
       <div className="stk-sidebar-col">

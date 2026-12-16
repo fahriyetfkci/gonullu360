@@ -48,6 +48,7 @@
   --stk-dot: #3a4651;
   --stk-land: #1f2830;
   --stk-shadow: none;
+  color-scheme: dark;
 }
 
 .stk-shell *, .stk-shell *::before, .stk-shell *::after { box-sizing: border-box; }
