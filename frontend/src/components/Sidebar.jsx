@@ -35,6 +35,11 @@ const menuItems = [
     page: "notifications",
   },
   {
+    icon: "🔐",
+    label: "Kullanıcılar ve Yetkiler",
+    page: "users-roles",
+  },
+  {
     icon: "⚙",
     label: "Ayarlar",
     page: "settings",
@@ -68,7 +73,7 @@ export default function Sidebar() {
       return "events";
     }
 
-    if (["data-entry", "notifications"].includes(pageFromHash)) return pageFromHash;
+    if (["data-entry", "notifications", "users-roles"].includes(pageFromHash)) return pageFromHash;
     if (pageFromHash.startsWith("profile/") || pageFromHash.startsWith("application/")) return "volunteers";
     return "dashboard";
   };
@@ -89,7 +94,7 @@ export default function Sidebar() {
 
   const handleMenuClick = (item) => {
     if (item.page === "settings") { window.location.hash = "settings"; return; }
-    if (["data-entry", "notifications"].includes(item.page)) { window.location.hash = item.page; return; }
+    if (["data-entry", "notifications", "users-roles"].includes(item.page)) { window.location.hash = item.page; return; }
     if (item.page === "dashboard") {
       window.location.hash = "dashboard";
       return;
