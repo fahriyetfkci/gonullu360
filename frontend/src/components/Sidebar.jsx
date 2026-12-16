@@ -51,6 +51,11 @@ const menuItems = [
     page: "notifications",
   },
   {
+    icon: "key",
+    label: "Kullanıcılar ve Yetkiler",
+    page: "users-roles",
+  },
+  {
     icon: "sliders",
     label: "Ayarlar",
     page: "settings",
@@ -76,7 +81,8 @@ const coordinatorMenuItems = [
   { icon: "form", label: "Form Yönetimi", page: "forms" },
   { icon: "edit", label: "Veri Girişi", page: "data-entry" },
   { section: "İletişim", icon: "mail", label: "Bildirim ve İletişim", page: "messages" },
-  { section: "Yönetim", icon: "shield", label: "Güvenlik ve Yedekleme", page: "security" },
+  { section: "Yönetim", icon: "key", label: "Kullanıcılar ve Yetkiler", page: "users-roles" },
+  { icon: "shield", label: "Güvenlik ve Yedekleme", page: "security" },
   { icon: "sliders", label: "Ayarlar", page: "settings" },
   { icon: "logout", label: "Çıkış", page: "logout", color: "#e74c3c" },
 ];
