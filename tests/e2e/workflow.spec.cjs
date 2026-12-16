@@ -62,13 +62,15 @@ test('yönetici gerçek arayüzden başvuru, form ve etkinlik oluşturur', async
   const form = await prisma.form.findFirstOrThrow({ where: { orgId: organization.id } });
   expect(await prisma.formSubmission.count({ where: { formId: form.id } })).toBe(1);
   await page.getByRole('button', { name: /Etkinlik Yönetimi/ }).click();
+  await page.getByRole('button', { name: 'Yeni etkinlik', exact: true }).click();
   await page.getByLabel('Etkinlik Adı *', { exact: true }).fill('Tarayıcı Etkinliği');
   await page.getByLabel('Etkinlik Adresi *').fill('İstanbul');
   await page.getByRole('button', { name: 'Kaydet', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('başarıyla kaydedildi');
   await page.getByLabel('Tarayıcı Etkinliği durumu').selectOption('COMPLETED');
-  await page.getByLabel('Gönüllü numarası').fill(String(volunteerId));
-  await page.getByRole('button', { name: 'Katılım Ekle' }).click();
+  await page.getByRole('cell').getByRole('button', { name: 'Tarayıcı Etkinliği' }).click();
+  await page.getByLabel('Eklenecek gönüllü').fill('Tarayıcı Gön');
+  await page.getByRole('button', { name: /Tarayıcı Gönüllüsü.*Ekle/ }).click();
   await expect.poll(() => prisma.eventParticipant.count({ where: { volunteerId } })).toBe(1);
   await page.reload();
   await expect(page.getByLabel('Tarayıcı Etkinliği durumu')).toHaveValue('COMPLETED');
