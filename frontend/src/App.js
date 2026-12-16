@@ -14,6 +14,7 @@ import ProfilePage from './pages/ProfilePage';
 import FormBuilderFeature from './features/form-builder/FormBuilderFeature';
 import EventManagementFeature from './features/event-management/EventManagementFeature';
 import LoginPage from './features/auth/LoginPage';
+import UserRolesPage from './pages/UserRolesPage';
 import { useAuth } from './features/auth/AuthProvider';
 
 function App() {
@@ -44,6 +45,7 @@ function App() {
     if (hash.startsWith('#application/')) return 'application';
     if (hash === '#data-entry') return 'data-entry';
     if (hash === '#notifications') return 'notifications';
+    if (hash === '#users-roles') return 'users-roles';
     return 'dashboard';
   };
 
@@ -85,6 +87,7 @@ function App() {
   if (currentPage === 'application') return <ApplicationDetailPage key={window.location.hash} />;
   if (currentPage === 'data-entry') return <DataEntryPage />;
   if (currentPage === 'notifications') return <NotificationsPage />;
+  if (currentPage === 'users-roles') return <UserRolesPage />;
   if (currentPage === 'settings') return <SettingsPage />;
   if (currentPage === 'notification-settings') return <NotificationSettingsPage />;
   if (currentPage === 'profile-edit') return <ProfileEditPage />;
