@@ -96,6 +96,13 @@ test('gönüllü koordinatörü: yetkiler, gruplar, yükleme, mesaj, rapor ve or
     assert.deepEqual(report.totals, { volunteers: 2, active: 2, newVolunteers: 2, completedEvents: 1, participations: 1, hours: 2 });
     assert.equal(report.events[0].id, event.id);
     assert.equal(report.monthly.reduce((sum, month) => sum + month.volunteers, 0), 2);
+    assert.equal(report.events[0].hours, 2);
+    assert.deepEqual(report.topVolunteers.map(row => [row.id, row.events, row.hours]), [[byName['Ali Can'], 1, 2]]);
+    // Yeni kaydolanlar henüz kopma riski sayılmaz; uzun süredir katılmayan aktif gönüllü sayılır
+    assert.equal(report.atRisk.total, 0);
+    const dormant = await prisma.volunteer.create({ data: { organizationId: orgs[0].id, name: 'Uzun Süredir Yok', city: 'Van', gender: 'Kadın', age: 30, createdAt: new Date(Date.now() - 200 * 86400000) } });
+    const { atRisk } = (await call('get', '/coordination/report').expect(200)).body.data;
+    assert.deepEqual([atRisk.total, atRisk.volunteers.map(row => [row.id, row.lastParticipation])], [1, [[dormant.id, null]]]);
     assert.equal((await call('get', '/coordination/report', 'foreign').expect(200)).body.data.totals.volunteers, 1);
     await call('get', '/coordination/report?startDate=2026-02-01&endDate=2026-01-01').expect(422);
 
