@@ -3,8 +3,14 @@ import App from './App';
 
 let mockUserRole = 'ADMIN';
 
+const mockReport = {
+  startDate: '2026-01-01T00:00:00.000Z', endDate: '2026-12-17T00:00:00.000Z',
+  totals: { volunteers: 0, active: 0, newVolunteers: 0, completedEvents: 0, participations: 0, hours: 0 },
+  monthly: [], cities: [], genders: [], educations: [], events: [], topVolunteers: [], atRisk: { total: 0, days: 120, volunteers: [] },
+};
+
 jest.mock('./services/client', () => {
-  const client = { get: async () => ({ data: { data: [] } }) };
+  const client = { get: async path => ({ data: { data: path === '/coordination/report' ? mockReport : [] } }) };
   return { apiClient: client, createApiClient: () => client };
 });
 
@@ -50,7 +56,16 @@ test('STK genel başkanı sees the operation menu', async () => {
   }
 });
 
-test.each(['#users', '#messages', '#groups'])('volunteer cannot open %s', async hash => {
+test.each(['ADMIN', 'PRESIDENT', 'COORDINATOR'])('%s sees Raporlar in the menu and opens the reports page', async role => {
+  mockUserRole = role;
+  window.location.hash = '#reports';
+  render(<App />);
+  expect(await screen.findByRole('heading', { level: 1, name: 'Raporlar' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /Raporlar/ })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Gönüllü takibi' })).toBeInTheDocument();
+});
+
+test.each(['#users', '#messages', '#groups', '#reports'])('volunteer cannot open %s', async hash => {
   mockUserRole = 'VOLUNTEER';
   window.location.hash = hash;
   render(<App />);

@@ -23,7 +23,7 @@ import SecurityPage from './features/coordinator/SecurityPage';
 import LoginPage from './features/auth/LoginPage';
 import UserRolesPage from './pages/UserRolesPage';
 import { useAuth } from './features/auth/AuthProvider';
-import { isStaff, usesWorkspace } from './features/auth/roles';
+import { canViewReports, isStaff, usesWorkspace } from './features/auth/roles';
 
 const coordinatorPages = {
   '#reports': ReportsPage, '#volunteer-search': VolunteerSearchPage, '#groups': GroupsPage, '#map': MapPage,
@@ -98,6 +98,7 @@ function App() {
   // Other roles currently have access to account settings only.
   if (needsSettingsRedirect) return <SettingsPage />;
 
+  if (currentPage === '#reports' && !canViewReports(user.role)) return <Dashboard />;
   const CoordinatorPage = coordinatorPages[currentPage];
   if (CoordinatorPage) return <CoordinatorPage />;
   if (currentPage === 'application') return <ApplicationDetailPage key={window.location.hash} />;

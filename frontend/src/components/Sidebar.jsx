@@ -3,7 +3,7 @@ import logo from "../assets/gonullu360-logo.png";
 import logoIcon from "../assets/logo-icon.png";
 import { Icon } from "./workspace/Icon";
 import { useAuth } from "../features/auth/AuthProvider";
-import { usesWorkspace } from "../features/auth/roles";
+import { canViewReports, usesWorkspace } from "../features/auth/roles";
 import "./shell.css";
 
 const MOBILE_QUERY = "(max-width: 900px)";
@@ -25,6 +25,11 @@ const menuItems = [
     icon: "home",
     label: "Anasayfa",
     page: "dashboard",
+  },
+  {
+    icon: "chart",
+    label: "Raporlar",
+    page: "reports",
   },
   {
     icon: "people",
@@ -91,7 +96,8 @@ const coordinatorMenuItems = [
 export default function Sidebar() {
   const { logout, user } = useAuth();
   const isCoordinator = usesWorkspace(user?.role);
-  const visibleMenuItems = isCoordinator ? coordinatorMenuItems : menuItems.filter(item => user?.role === 'ADMIN' || ['settings', 'logout'].includes(item.page));
+  const visibleMenuItems = (isCoordinator ? coordinatorMenuItems : menuItems.filter(item => user?.role === 'ADMIN' || ['settings', 'logout'].includes(item.page)))
+    .filter(item => item.page !== "reports" || canViewReports(user?.role));
   const [isOpen, setIsOpen] = useState(true);
   const isMobile = useIsMobile();
   const [drawerOpen, setDrawerOpen] = useState(false);
