@@ -91,11 +91,13 @@ input[type=color].coord-input { width: 48px; padding: 4px; }
 .coord-search .coord-input { width: 100%; min-height: 52px; padding: 0 20px; border-radius: 26px; font-size: 16px !important; }
 
 .coord-map { display: block; width: 100%; height: auto; }
-.coord-map .land { fill: #eef4f3; stroke: #cfdbda; }
-.coord-map .sea { fill: #fff; stroke: #cfdbda; }
-.coord-map .dot { fill: #cfdbda; }
-.coord-map .dot.has { fill: #00a29b; fill-opacity: .55; stroke: #00a29b; stroke-width: 1.5; }
-.coord-map .dot.on { fill: #7fc200; fill-opacity: .85; stroke: #4d7a00; stroke-width: 2; }
+.coord-map .province { fill: color-mix(in srgb, #00a29b calc(var(--strength, 0) * 100%), #eef4f3); stroke: #fff; stroke-width: .8; stroke-linejoin: round; transition: fill .15s; }
+.coord-map .province[data-empty] { fill: #eef4f3; }
+.coord-map g[role=button]:hover .province, .coord-map g[role=button]:focus-visible .province { stroke: #142526; stroke-width: 1.4; }
+.coord-map g[role=button]:focus { outline: none; }
+.coord-map .province.on { fill: #7fc200; stroke: #4d7a00; stroke-width: 1.8; }
+.coord-map-legend { display: flex; align-items: center; gap: 8px; padding-top: 8px; font-size: 12px; color: #677d7e; }
+.coord-map-legend i { width: 120px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, #eef4f3, #00a29b); }
 .coord-map text { fill: #142526; font-size: 12px; font-weight: 600; text-anchor: middle; paint-order: stroke; stroke: #fff; stroke-width: 3px; pointer-events: none; }
 .coord-map g[role=button] { cursor: pointer; }
 

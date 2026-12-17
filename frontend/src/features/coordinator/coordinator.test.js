@@ -18,3 +18,8 @@ test('şehir yazımları aynı ile birleşir, tanınmayanlar kaybolmaz', () => {
   expect(regions.find(region => region.name === 'Marmara').total).toBe(3);
   expect(regions.reduce((sum, region) => sum + region.total, 0)).toBe(4);
 });
+
+test('harita kısa il adlarını ortak il listesiyle eşler', () => {
+  const places = groupByProvince(['Urfa', 'Şanlıurfa', 'Antep'].map(city => ({ city, total: 1, active: 1, participations: 0 })));
+  expect(places.map(place => [place.name, place.total, place.region])).toEqual([['Şanlıurfa', 2, 'Güneydoğu Anadolu'], ['Gaziantep', 1, 'Güneydoğu Anadolu']]);
+});

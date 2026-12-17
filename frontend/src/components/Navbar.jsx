@@ -3,6 +3,7 @@ import { getNotifications, markNotificationRead } from '../services/api';
 
 import { Icon } from './workspace/Icon';
 import { useAuth } from '../features/auth/AuthProvider';
+import { isStaff } from '../features/auth/roles';
 
 export default function Navbar({ user, notifications }) {
   const { user: sessionUser, logout } = useAuth();
@@ -16,7 +17,7 @@ export default function Navbar({ user, notifications }) {
       return;
     }
 
-    if (!['ADMIN', 'COORDINATOR'].includes(sessionUser?.role)) {
+    if (!isStaff(sessionUser?.role)) {
       setManagerNotifications([]);
       return;
     }

@@ -128,7 +128,7 @@ function formatDate(value) {
   return `${day}.${month}.${year}`;
 }
 function formatDateTime(value) { if (!value) return 'Tarih belirtilmemiş'; const date = new Date(value); return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString('tr-TR'); }
-function formatRole(role) { return ['yönetici', 'admin'].includes(String(role || '').toLocaleLowerCase('tr-TR')) ? 'Yönetici' : role === 'COORDINATOR' ? 'Gönüllü Koordinatörü' : role === 'VOLUNTEER' ? 'Gönüllü' : role; }
+function formatRole(role) { return ['yönetici', 'admin'].includes(String(role || '').toLocaleLowerCase('tr-TR')) ? 'Yönetici' : role === 'PRESIDENT' ? 'Genel Başkan' : role === 'COORDINATOR' ? 'Gönüllü Koordinatörü' : role === 'VOLUNTEER' ? 'Gönüllü' : role; }
 
 function ScoreCard({ title, value, target, color }) {
   return <div className="profile-score-card"><h3>{title}</h3><div className="profile-score-circle" style={{ background: `conic-gradient(${color} ${value * 3.6}deg, #edf1f4 0deg)` }}><div><strong>{value}%</strong></div></div><small>Hedef <b>{target}%</b></small></div>;

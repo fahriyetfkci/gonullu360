@@ -2,6 +2,13 @@
 .app-topbar { position: relative; }
 .app-menu { display: none; }
 
+/* Masaüstünde menü ekrana sabitlenir; uzun sayfa kaydırılınca boş beyaz şerit kalmaz.
+   Menü ekrandan uzunsa kendi içinde kayar; kaydırma çubuğu gizlenir, tekerlek ve dokunmatik kaydırma çalışır. */
+@media (min-width: 901px) {
+  .app-sidebar { position: sticky; top: 0; align-self: flex-start; box-sizing: border-box; height: 100vh; overflow-y: auto !important; overflow-x: hidden !important; scrollbar-width: none; }
+  .app-sidebar::-webkit-scrollbar { display: none; }
+}
+
 @media (max-width: 900px) {
   .app-topbar { position: sticky !important; z-index: 90; top: 0; box-sizing: border-box; height: 60px; min-height: 60px !important; padding: 0 12px !important; gap: 6px !important; }
   .app-menu { position: fixed; z-index: 91; left: 8px; top: 6px; display: flex; align-items: center; gap: 6px; height: 48px; }

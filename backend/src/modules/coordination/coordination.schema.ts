@@ -23,7 +23,7 @@ export const messageInput = z.object({
   body: z.string().trim().min(2).max(5000),
 });
 
-export const roleInput = z.object({ role: z.enum(['ADMIN', 'COORDINATOR', 'VOLUNTEER']) });
+export const roleInput = z.object({ role: z.enum(['ADMIN', 'PRESIDENT', 'COORDINATOR', 'VOLUNTEER']) });
 
 export const importRow = person.extend({
   phone: z.string().trim().max(40).optional().transform(value => value || null),

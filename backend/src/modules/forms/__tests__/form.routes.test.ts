@@ -9,7 +9,8 @@ jest.mock("../../../middleware/authenticate", () => ({
   },
 }));
 jest.mock("../../../middleware/authorize", () => ({
-  STAFF_ROLES: ["ADMIN", "COORDINATOR"],
+  STAFF_ROLES: ["ADMIN", "PRESIDENT", "COORDINATOR"],
+  ROLE_MANAGER_ROLES: ["ADMIN", "PRESIDENT"],
   authorize: (): ((_req: unknown, _res: unknown, next: () => void) => void) =>
     (_req: unknown, _res: unknown, next: () => void): void => next(),
 }));

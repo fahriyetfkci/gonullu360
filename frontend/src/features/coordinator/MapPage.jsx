@@ -1,12 +1,15 @@
 import { useMemo, useState } from 'react';
-import { groupByProvince, groupByRegion, landOutline, provinces, seaOutline } from './turkey';
+import { PROVINCE_SHAPES } from '../stk/turkeyShapes';
+import { groupByProvince, groupByRegion, provinces } from './turkey';
 import { Bars, Card, Page, Stats, Status, useApi } from './ui';
 
 const WIDTH = 800, WEST = 25.6, EAST = 45, SOUTH = 35.7, NORTH = 42.2;
 const HEIGHT = Math.round(WIDTH * (NORTH - SOUTH) / ((EAST - WEST) * Math.cos(39 * Math.PI / 180)));
 const x = lng => (lng - WEST) / (EAST - WEST) * WIDTH;
 const y = lat => (NORTH - lat) / (NORTH - SOUTH) * HEIGHT;
-const points = outline => outline.map(([lat, lng]) => `${x(lng)},${y(lat)}`).join(' ');
+const path = rings => rings.map(ring => `M${ring.map(([lat, lng]) => `${x(lng).toFixed(1)},${y(lat).toFixed(1)}`).join('L')}Z`).join('');
+// İl sınırları bir kez SVG yoluna çevrilir.
+const shapes = new Map(Object.entries(PROVINCE_SHAPES).map(([name, rings]) => [name, path(rings)]));
 
 export default function MapPage() {
   const { data, loading, error, reload } = useApi('/coordination/report');
@@ -25,19 +28,19 @@ export default function MapPage() {
       <div className="coord-stack">
         <Card title="İllere göre dağılım" subtitle="Ayrıntı için bir il seçin" action={<select className="coord-input" aria-label="Gösterilen gönüllüler" value={field} onChange={event => setField(event.target.value)}><option value="total">Tüm gönüllüler</option><option value="active">Aktif gönüllüler</option></select>}>
           <svg className="coord-map" viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="group" aria-label="Türkiye gönüllü haritası">
-            <polygon className="land" points={points(landOutline)} /><polygon className="sea" points={points(seaOutline)} />
-            {provinces.map(({ name, lat, lng }) => {
+            {provinces.map(({ name }) => {
               const count = values.get(name)?.[field] || 0;
-              const radius = count ? 5 + Math.sqrt(count / max) * 22 : 3;
               const select = () => setSelected(name);
+              // Yoğunluk karekökle ölçeklenir; tek büyük il diğerlerini soldurmaz.
+              const strength = count ? 0.18 + Math.sqrt(count / max) * 0.82 : 0;
               return <g key={name} role="button" tabIndex={0} aria-label={`${name}: ${count} gönüllü`} aria-pressed={selected === name} onClick={select} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); select(); } }}>
                 <title>{`${name}: ${count} gönüllü`}</title>
-                <circle cx={x(lng)} cy={y(lat)} r={Math.max(radius, 10)} fill="transparent" />
-                <circle className={`dot${count ? ' has' : ''}${selected === name ? ' on' : ''}`} cx={x(lng)} cy={y(lat)} r={radius} />
-                {(labelled.has(name) || selected === name) && <text x={x(lng)} y={y(lat) + radius + 13}>{name}</text>}
+                <path className={`province${selected === name ? ' on' : ''}`} d={shapes.get(name)} style={count ? { '--strength': strength } : undefined} data-empty={count ? undefined : ''} />
               </g>;
             })}
+            {provinces.filter(({ name }) => labelled.has(name) || selected === name).map(({ name, lat, lng }) => <text key={name} x={x(lng)} y={y(lat) + 4}>{name}</text>)}
           </svg>
+          <div className="coord-map-legend" aria-hidden="true"><span>Az</span><i /><span>Çok gönüllü</span></div>
           <p className="coord-message" style={{ padding: '8px 0 0' }}>{ranked.filter(place => place.province).length} ilde gönüllü var.{unknown.length > 0 && ` İl olarak tanınmayan kayıtlar: ${unknown.map(place => `${place.name} (${place.total})`).join(', ')}.`}</p>
         </Card>
         {detail && <Card title={detail.name} subtitle={`${detail.region} Bölgesi`}><Stats items={[{ label: 'Gönüllü', value: detail.total }, { label: 'Aktif', value: detail.active }, { label: 'Son 12 ay katılım', value: detail.participations }]} /></Card>}

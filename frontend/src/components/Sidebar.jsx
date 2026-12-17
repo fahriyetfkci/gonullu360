@@ -3,6 +3,7 @@ import logo from "../assets/gonullu360-logo.png";
 import logoIcon from "../assets/logo-icon.png";
 import { Icon } from "./workspace/Icon";
 import { useAuth } from "../features/auth/AuthProvider";
+import { usesWorkspace } from "../features/auth/roles";
 import "./shell.css";
 
 const MOBILE_QUERY = "(max-width: 900px)";
@@ -89,7 +90,7 @@ const coordinatorMenuItems = [
 
 export default function Sidebar() {
   const { logout, user } = useAuth();
-  const isCoordinator = user?.role === 'COORDINATOR';
+  const isCoordinator = usesWorkspace(user?.role);
   const visibleMenuItems = isCoordinator ? coordinatorMenuItems : menuItems.filter(item => user?.role === 'ADMIN' || ['settings', 'logout'].includes(item.page));
   const [isOpen, setIsOpen] = useState(true);
   const isMobile = useIsMobile();

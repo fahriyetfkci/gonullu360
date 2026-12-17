@@ -23,8 +23,8 @@ import SecurityPage from './features/coordinator/SecurityPage';
 import LoginPage from './features/auth/LoginPage';
 import UserRolesPage from './pages/UserRolesPage';
 import { useAuth } from './features/auth/AuthProvider';
+import { isStaff, usesWorkspace } from './features/auth/roles';
 
-const staffRoles = ['ADMIN', 'COORDINATOR'];
 const coordinatorPages = {
   '#reports': ReportsPage, '#volunteer-search': VolunteerSearchPage, '#groups': GroupsPage, '#map': MapPage,
   '#applications': ApplicationsPage, '#messages': MessagesPage, '#security': SecurityPage,
@@ -65,7 +65,7 @@ function App() {
 
   const [currentPage, setCurrentPage] = useState(getCurrentPage());
   const settingsPages = ['settings', 'profile-edit', 'notification-settings'];
-  const needsSettingsRedirect = status === 'authenticated' && !staffRoles.includes(user?.role)
+  const needsSettingsRedirect = status === 'authenticated' && !isStaff(user?.role)
     && currentPage !== 'public-form' && !settingsPages.includes(currentPage);
 
   useEffect(() => {
@@ -109,7 +109,7 @@ function App() {
   if (currentPage === 'profile-edit') return <ProfileEditPage />;
 
   if (currentPage === 'volunteers') {
-    return user.role === 'COORDINATOR' ? <VolunteerDirectoryPage /> : <VolunteerListPage />;
+    return usesWorkspace(user.role) ? <VolunteerDirectoryPage /> : <VolunteerListPage />;
   }
 
   if (currentPage === 'profile') {

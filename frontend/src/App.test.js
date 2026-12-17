@@ -39,6 +39,17 @@ test('coordinator sees the operation menu and opens coordinator pages', async ()
   }
 });
 
+test('STK genel başkanı sees the operation menu', async () => {
+  mockUserRole = 'PRESIDENT';
+  window.location.hash = '#groups';
+  render(<App />);
+  expect(await screen.findByRole('heading', { level: 1, name: 'Gönüllü Gruplama' })).toBeInTheDocument();
+  expect(window.location.hash).toBe('#groups');
+  for (const label of ['Anasayfa', 'Raporlar', 'Gönüllü Listesi', 'Etkinlik Yönetimi', 'Başvurular', 'Bildirim ve İletişim', 'Güvenlik ve Yedekleme', 'Ayarlar']) {
+    expect(screen.getByRole('button', { name: new RegExp(label) })).toBeInTheDocument();
+  }
+});
+
 test.each(['#users', '#messages', '#groups'])('volunteer cannot open %s', async hash => {
   mockUserRole = 'VOLUNTEER';
   window.location.hash = hash;

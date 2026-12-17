@@ -2,8 +2,11 @@ import { Role } from "@prisma/client";
 import { NextFunction, Request, Response } from "express";
 import { ForbiddenError, UnauthorizedError } from "../shared/errors";
 
-/** Gönüllü operasyonlarını yöneten roller. Rol atama yalnızca ADMIN'dedir. */
-export const STAFF_ROLES: Role[] = ["ADMIN", "COORDINATOR"];
+/** Gönüllü operasyonlarını yöneten roller. PRESIDENT, STK Genel Başkanı'dır. */
+export const STAFF_ROLES: Role[] = ["ADMIN", "PRESIDENT", "COORDINATOR"];
+
+/** Kullanıcılara rol atayabilen roller. */
+export const ROLE_MANAGER_ROLES: Role[] = ["ADMIN", "PRESIDENT"];
 
 export function authorize(...roles: Role[]) {
   return (req: Request, _res: Response, next: NextFunction): void => {

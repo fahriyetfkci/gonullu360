@@ -4,18 +4,18 @@ import { apiClient } from '../../services/client';
 import { useAuth } from '../auth/AuthProvider';
 import { Badge, Card, errorMessage, formatDateTime, Page, Person, Status, Tabs, useApi } from './ui';
 
-export const roleLabels = { ADMIN: 'Yönetici', COORDINATOR: 'Gönüllü Koordinatörü', VOLUNTEER: 'Gönüllü' };
-const tones = { ADMIN: 'success', COORDINATOR: 'info' };
-// [yetki, yönetici, koordinatör, gönüllü] — sunucudaki authorize() kurallarıyla aynı olmalıdır.
+export const roleLabels = { ADMIN: 'Yönetici', PRESIDENT: 'Genel Başkan', COORDINATOR: 'Gönüllü Koordinatörü', VOLUNTEER: 'Gönüllü' };
+const tones = { ADMIN: 'success', PRESIDENT: 'success', COORDINATOR: 'info' };
+// [yetki, yönetici, genel başkan, koordinatör, gönüllü] — sunucudaki authorize() kurallarıyla aynı olmalıdır.
 const matrix = [
-  ['Gönüllü ekleme, düzenleme, silme', 1, 1, 0], ['Toplu gönüllü yükleme', 1, 1, 0], ['Gönüllü gruplama', 1, 1, 0], ['Başvuru inceleme ve onaylama', 1, 1, 0],
-  ['Etkinlik yönetimi ve katılım girişi', 1, 1, 0], ['Form yönetimi', 1, 1, 0], ['Toplu e-posta gönderme', 1, 1, 0], ['Rapor görüntüleme ve dışa aktarma', 1, 1, 0],
-  ['Kullanıcıları görüntüleme', 1, 1, 0], ['Kullanıcı rolü atama', 1, 0, 0], ['Kendi profilini düzenleme', 1, 1, 1],
+  ['Gönüllü ekleme, düzenleme, silme', 1, 1, 1, 0], ['Toplu gönüllü yükleme', 1, 1, 1, 0], ['Gönüllü gruplama', 1, 1, 1, 0], ['Başvuru inceleme ve onaylama', 1, 1, 1, 0],
+  ['Etkinlik yönetimi ve katılım girişi', 1, 1, 1, 0], ['Form yönetimi', 1, 1, 1, 0], ['Toplu e-posta gönderme', 1, 1, 1, 0], ['Rapor görüntüleme ve dışa aktarma', 1, 1, 1, 0],
+  ['Kullanıcıları görüntüleme', 1, 1, 1, 0], ['Kullanıcı rolü atama', 1, 1, 0, 0], ['Kendi profilini düzenleme', 1, 1, 1, 1],
 ];
 
 export function UsersPage() {
   const { user: current } = useAuth();
-  const isAdmin = current?.role === 'ADMIN';
+  const isAdmin = ['ADMIN', 'PRESIDENT'].includes(current?.role);
   const { data: users, loading, error, reload } = useApi('/coordination/users');
   const [tab, setTab] = useState('users'), [busy, setBusy] = useState(false), [actionError, setActionError] = useState('');
   async function changeRole(user, role) {

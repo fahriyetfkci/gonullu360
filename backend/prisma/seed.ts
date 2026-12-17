@@ -32,18 +32,24 @@ async function main(): Promise<void> {
     },
   });
 
-  const coordinatorEmail = process.env.SEED_COORDINATOR_EMAIL?.trim().toLowerCase();
-  const coordinatorPassword = process.env.SEED_COORDINATOR_PASSWORD;
-  if (coordinatorEmail && coordinatorPassword) {
+  const optionalAccounts = [
+    { prefix: "SEED_PRESIDENT", name: "Genel Başkan", role: "PRESIDENT", jobTitle: "Genel Başkan" },
+    { prefix: "SEED_COORDINATOR", name: "Gönüllü Koordinatörü", role: "COORDINATOR", jobTitle: null },
+  ] as const;
+  for (const account of optionalAccounts) {
+    const accountEmail = process.env[`${account.prefix}_EMAIL`]?.trim().toLowerCase();
+    const accountPassword = process.env[`${account.prefix}_PASSWORD`];
+    if (!accountEmail || !accountPassword) continue;
     await prisma.user.upsert({
-      where: { orgId_email: { orgId: organization.id, email: coordinatorEmail } },
+      where: { orgId_email: { orgId: organization.id, email: accountEmail } },
       update: {},
       create: {
         orgId: organization.id,
-        email: coordinatorEmail,
-        name: "Gönüllü Koordinatörü",
-        passwordHash: await argon2.hash(coordinatorPassword, { type: argon2.argon2id }),
-        role: "COORDINATOR",
+        email: accountEmail,
+        name: account.name,
+        jobTitle: account.jobTitle,
+        passwordHash: await argon2.hash(accountPassword, { type: argon2.argon2id }),
+        role: account.role,
         isVerified: true,
         isActive: true,
       },

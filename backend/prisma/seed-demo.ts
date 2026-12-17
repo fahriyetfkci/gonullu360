@@ -45,12 +45,11 @@ function createPerson(kind: string, index: number): Person {
 }
 
 const demoProfile = { phone: "0500 000 0000", jobTitle: "Gönüllü Koordinatörü", about: "Gönüllü kayıt, etkinlik ve iletişim süreçlerini yürütüyor.", address: "İstanbul" };
-const notificationTexts = ["Örnek: 8 yeni gönüllü başvurusu inceleme bekliyor.", "Örnek: Kampüs Temsilcileri Toplantısı yaklaşıyor.", "Örnek: Sahil Temizliği etkinliği tamamlandı."];
 
 async function clear(tx: Prisma.TransactionClient, orgId: string): Promise<void> {
   const byId = { startsWith: PREFIX };
   await tx.message.deleteMany({ where: { organizationId: orgId, id: byId } });
-  await tx.notification.deleteMany({ where: { organizationId: orgId, message: { in: notificationTexts } } });
+  await tx.notification.deleteMany({ where: { organizationId: orgId, message: { startsWith: "Örnek: " } } });
   await tx.event.deleteMany({ where: { orgId, id: byId } });
   await tx.form.deleteMany({ where: { orgId, id: byId } });
   await tx.application.deleteMany({ where: { organizationId: orgId, email: { endsWith: DOMAIN } } });
@@ -140,8 +139,10 @@ async function create(tx: Prisma.TransactionClient, orgId: string, passwordHash:
   await tx.volunteerGroupMember.createMany({ data: memberships, skipDuplicates: true });
   await syncGroupCounts(tx, orgId);
 
+  let pendingApplications = 0;
   for (let index = 0; index < 26; index += 1) {
     const person = createPerson("b", index);
+    if (index >= 12) pendingApplications += 1;
     await tx.application.create({ data: {
       ...person, organizationId: orgId, status: index < 5 ? "Reddedildi" : index < 12 ? "İncelemede" : "İşlem Bekliyor", address: `${person.city} merkez`,
       interests: JSON.stringify([...new Set([pick(interests), pick(interests)])]), coverLetter: "Derneğinizin çalışmalarını takip ediyorum ve gönüllü olarak destek vermek istiyorum.",
@@ -167,10 +168,12 @@ async function create(tx: Prisma.TransactionClient, orgId: string, passwordHash:
     }
   }
 
+  const participantsByEvent = new Map<string, number>();
   for (const [index, [name, offset, hours, address, capacity, participantCount, status]] of events.entries()) {
     const startsAt = daysFromNow(offset);
     startsAt.setUTCHours(7 + index % 6, 0, 0, 0); // Türkiye saatiyle 10:00-15:00
     const eligible = volunteers.filter(volunteer => volunteer.active && volunteer.createdAt < startsAt).map(volunteer => ({ volunteer, order: random() })).sort((a, b) => a.order - b.order).slice(0, participantCount);
+    participantsByEvent.set(name, eligible.length);
     const eventGroups = [groupId(["Genel", "Üniversite", "Çalışan Gençlik"][index % 3])].filter((id): id is string => Boolean(id));
     await tx.event.create({ data: {
       id: `${PREFIX}etkinlik-${index + 1}`, orgId, createdById: author?.id, name, slug: `${PREFIX}${ascii(name).replace(/\./g, "-")}`.slice(0, 80).replace(/-+$/, ""),
@@ -181,13 +184,25 @@ async function create(tx: Prisma.TransactionClient, orgId: string, passwordHash:
   }
 
   // Yalnızca gönderim geçmişi kaydı; betik hiçbir e-posta göndermez.
+  // Alıcı sayıları oluşturulan kayıtlardan hesaplanır; ekranlardaki sayılarla tutarlı kalır.
+  const activeVolunteers = volunteers.filter(volunteer => volunteer.active);
+  const universityId = groupId("Üniversite");
+  const universityMembers = new Set(memberships.filter(member => member.groupId === universityId).map(member => member.volunteerId));
   const messages: Array<[string, string, string, number, number, number]> = [
-    ["İlk Yardım Eğitimi hatırlatması", "Etkinlik: İlk Yardım Eğitimi", "SENT", 38, 0, -47], ["Kış kampı kayıtları açıldı", "Grup: Üniversite", "PARTIAL", 52, 3, -21],
-    ["Emeğiniz için teşekkürler", "Etkinlik: Kışlık Giysi Tasnifi", "SENT", 29, 0, -16], ["İstanbul gönüllü buluşması", "İl: İstanbul", "SENT", 20, 0, -6], ["Aralık bülteni", "Tüm aktif gönüllüler", "SENT", 101, 0, -2],
+    ["İlk Yardım Eğitimi hatırlatması", "Etkinlik: İlk Yardım Eğitimi", "SENT", participantsByEvent.get("İlk Yardım Eğitimi") ?? 0, 0, -47],
+    ["Kış kampı kayıtları açıldı", "Grup: Üniversite", "PARTIAL", activeVolunteers.filter(volunteer => universityMembers.has(volunteer.id)).length, 3, -21],
+    ["Emeğiniz için teşekkürler", "Etkinlik: Kışlık Giysi Tasnifi", "SENT", participantsByEvent.get("Kışlık Giysi Tasnifi") ?? 0, 0, -16],
+    ["İstanbul gönüllü buluşması", "İl: İstanbul", "SENT", activeVolunteers.filter(volunteer => volunteer.person.city === "İstanbul").length, 0, -6],
+    ["Aralık bülteni", "Tüm aktif gönüllüler", "SENT", activeVolunteers.length, 0, -2],
   ];
   await tx.message.createMany({ data: messages.map(([subject, audience, status, recipientCount, failedCount, offset], index) => ({ id: `${PREFIX}mesaj-${index + 1}`, organizationId: orgId, senderId: author?.id, subject, body: "Merhaba {ad},\n\nBu bir örnek gönderim kaydıdır.", audience, status, recipientCount, sentCount: recipientCount - failedCount, failedCount, createdAt: daysFromNow(offset) })) });
 
-  const staff = await tx.user.findMany({ where: { orgId, role: { in: ["ADMIN", "COORDINATOR"] }, email: { not: { endsWith: DOMAIN } } }, select: { id: true } });
+  const notificationTexts = [
+    `Örnek: ${pendingApplications} yeni gönüllü başvurusu inceleme bekliyor.`,
+    "Örnek: Kampüs Temsilcileri Toplantısı yaklaşıyor.",
+    `Örnek: Kışlık Giysi Tasnifi tamamlandı, ${participantsByEvent.get("Kışlık Giysi Tasnifi") ?? 0} gönüllü katıldı.`,
+  ];
+  const staff = await tx.user.findMany({ where: { orgId, role: { in: ["ADMIN", "PRESIDENT", "COORDINATOR"] }, email: { not: { endsWith: DOMAIN } } }, select: { id: true } });
   await tx.notification.createMany({ data: staff.flatMap(({ id }) => notificationTexts.map((message, index) => ({ organizationId: orgId, userId: id, message, read: index === 2, createdAt: daysFromNow(-index - 0.1) }))) });
 }
 

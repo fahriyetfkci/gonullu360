@@ -2,11 +2,12 @@ import React, { useEffect, useState } from 'react';
 import Sidebar from '../components/Sidebar';
 import Navbar from '../components/Navbar';
 import { useAuth } from '../features/auth/AuthProvider';
+import { usesWorkspace } from '../features/auth/roles';
 import { getApplication, updateApplicationStatus } from '../services/api';
 
 export default function ApplicationDetailPage() {
   const id = window.location.hash.match(/^#application\/(\d+)$/)?.[1];
-  const isCoordinator = useAuth().user?.role === 'COORDINATOR';
+  const isCoordinator = usesWorkspace(useAuth().user?.role);
   const [application, setApplication] = useState(null);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);

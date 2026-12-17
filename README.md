@@ -42,6 +42,12 @@ compose.yaml   Yerel PostgreSQL, Redis ve Mailpit
 
 Şifre sıfırlama e-postaları yerelde Mailpit'e gider. Gerçek e-posta göndermek için `backend/.env` içindeki SMTP ayarlarını değiştirin.
 
+### STK Genel Başkanı
+
+Genel Başkan kurumun tamamını görür ve koordinatörle aynı gruplanmış menüyü kullanır: raporlar, gönüllüler, etkinlikler, başvurular, formlar, veri girişi, bildirimler ve güvenlik. Yönetici gibi kullanıcılara rol atayabilir (`PATCH /api/coordination/users/:id/role`). Tasarımdaki bölge yapısı ve abonelik/ödeme ekranları bu sürümde yoktur.
+
+Yerel Genel Başkan hesabı `backend/.env` içindeki `SEED_PRESIDENT_EMAIL` ve `SEED_PRESIDENT_PASSWORD` ile `npm run backend:seed` sırasında oluşturulur. Bu satırlar boşsa hesap açılmaz.
+
 ### Gönüllü Koordinatörü
 
 Koordinatör gönüllü operasyonlarının tamamını yürütür: raporlar, gönüllü listesi/arama/gruplama/harita, etkinlikler, başvurular, formlar, veri girişi (CSV ile toplu yükleme dahil) ve toplu e-posta. Kullanıcıları görebilir ancak rol atayamaz; rol ataması yöneticinin **Kullanıcılar ve Yetkiler** ekranından yapılır.

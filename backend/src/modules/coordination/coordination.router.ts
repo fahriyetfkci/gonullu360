@@ -1,7 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { Request, Router } from 'express';
 import { prisma } from '../../database/prisma';
-import { authorize } from '../../middleware/authorize';
+import { authorize, ROLE_MANAGER_ROLES } from '../../middleware/authorize';
 import { asyncHandler } from '../../shared/asyncHandler';
 import { ConflictError, NotFoundError, ValidationError } from '../../shared/errors';
 import { sendSuccess } from '../../shared/response';
@@ -153,7 +153,7 @@ coordinationRouter.get('/users', asyncHandler(async (req, res) => {
     select: { id: true, name: true, email: true, role: true, jobTitle: true, isActive: true, isVerified: true, lastLoginAt: true },
   }));
 }));
-coordinationRouter.patch('/users/:id/role', authorize('ADMIN'), asyncHandler(async (req, res) => {
+coordinationRouter.patch('/users/:id/role', authorize(...ROLE_MANAGER_ROLES), asyncHandler(async (req, res) => {
   const id = String(req.params.id), { role } = roleInput.parse(req.body);
   if (id === req.user!.id) throw new ValidationError('Kendi rolünüzü değiştiremezsiniz');
   const user = await prisma.user.findFirst({ where: { id, orgId: req.user!.orgId }, select: { name: true, role: true } });
