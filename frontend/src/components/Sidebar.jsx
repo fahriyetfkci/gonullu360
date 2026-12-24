@@ -4,6 +4,7 @@ import logoIcon from "../assets/logo-icon.png";
 import { Icon } from "./workspace/Icon";
 import { useAuth } from "../features/auth/AuthProvider";
 import { canViewReports, usesWorkspace } from "../features/auth/roles";
+import { useStkEmbedded } from "../features/stk/StkEmbed";
 import "./shell.css";
 
 const MOBILE_QUERY = "(max-width: 900px)";
@@ -95,6 +96,7 @@ const coordinatorMenuItems = [
 
 export default function Sidebar() {
   const { logout, user } = useAuth();
+  const embedded = useStkEmbedded();
   const isCoordinator = usesWorkspace(user?.role);
   const visibleMenuItems = (isCoordinator ? coordinatorMenuItems : menuItems.filter(item => user?.role === 'ADMIN' || ['settings', 'logout'].includes(item.page)))
     .filter(item => item.page !== "reports" || canViewReports(user?.role));
@@ -155,6 +157,9 @@ export default function Sidebar() {
       window.scrollTo(0, 0);
     }
   };
+
+  // Gönüllü Koordinatörü panelinde açılan sayfalarda menüyü StkLayout gösterir.
+  if (embedded) return null;
 
   return (
     <>

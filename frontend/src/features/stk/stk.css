@@ -214,3 +214,8 @@
 .stk-input:focus, .stk-select:focus { border-color: var(--stk-primary); outline: 2px solid var(--stk-primary-soft); }
 .stk-input:disabled { background: var(--stk-surface-2); color: var(--stk-muted); }
 .stk-input[aria-invalid='true'] { border-color: var(--stk-danger); }
+
+/* Kendi menüsü olan sayfalar Gönüllü Koordinatörü panelinde StkLayout içinde açıldığında (CoordinatorApp) dış çerçevelerini bırakır. */
+.stk-embedded > div { display: block !important; min-height: 0 !important; background: transparent !important; overflow: visible !important; }
+.stk-embedded > div > div { width: auto !important; }
+.stk-embedded main { padding: 0 !important; }

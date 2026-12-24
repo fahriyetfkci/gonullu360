@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import logo from '../../assets/gonullu360-logo.png';
 import { useAuth } from '../auth/AuthProvider';
+import { isCoordinator } from '../auth/roles';
 import { getNotifications } from '../../services/api';
 import StkIcon from './StkIcon';
 import { logActivity } from './usersStore';
@@ -40,8 +41,18 @@ function initials(name = '') {
 
 export function roleLabel(role) {
   if (role === 'ADMIN') return 'STK Genel Başkanı';
+  if (role === 'COORDINATOR') return 'Gönüllü Koordinatörü';
   if (role === 'VOLUNTEER') return 'Gönüllü';
   return role || '';
+}
+
+// Gönüllü Koordinatörü menüsü: STK menüsü + Gönüllüler altında Gönüllü Haritası. Diğer rollerin menüsü değişmez.
+export const COORDINATOR_MENU = STK_MENU.map(group => (group.section === 'Gönüllüler'
+  ? { ...group, items: [...group.items, { page: 'volunteer-map', label: 'Gönüllü Haritası', icon: 'map' }] }
+  : group));
+
+export function menuFor(role) {
+  return isCoordinator(role) ? COORDINATOR_MENU : STK_MENU;
 }
 
 export default function StkLayout({ activePage, title, children }) {
@@ -105,7 +116,7 @@ export default function StkLayout({ activePage, title, children }) {
         </div>
 
         <nav className="stk-nav">
-          {STK_MENU.map(group => (
+          {menuFor(user?.role).map(group => (
             <div key={group.section} className="stk-nav__group">
               <p className="stk-nav__title">{group.section}</p>
               {group.items.map(item => (

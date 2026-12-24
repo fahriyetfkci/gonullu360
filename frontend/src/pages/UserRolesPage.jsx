@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import StkLayout from '../features/stk/StkLayout';
 import StkIcon from '../features/stk/StkIcon';
 import { useAuth } from '../features/auth/AuthProvider';
+import { isCoordinator } from '../features/auth/roles';
 import { PROVINCES, REGIONS } from '../features/stk/turkey';
 import {
   DEFAULT_MATRIX, DEFAULT_USERS, LEVELS, MATRIX_KEY, MODULES, ROLES, USERS_KEY, logActivity, useStoredState,
@@ -63,13 +64,24 @@ export default function UserRolesPage() {
   const [confirmId, setConfirmId] = useState(null);
   const [notice, setNotice] = useState('');
 
+  // Gönüllü Koordinatörü yalnızca kendi yetkilerini görür; üst yönetimin (STK Genel Başkanı) kullanıcıları
+  // ve yetkileri ona gösterilmez. Kullanıcıları düzenleyebilmesi, kendi yetkisindeki "Kullanıcılar ve Yetkiler"
+  // düzeyinin "Düzenle" olmasına bağlıdır.
+  const coordinatorView = isCoordinator(me?.role);
+  const myRoleId = coordinatorView ? 'coordinator' : 'president';
+  const visibleRoles = useMemo(() => (coordinatorView ? ROLES.filter(role => !role.locked) : ROLES), [coordinatorView]);
+  const canManageUsers = !coordinatorView || matrix['users-roles']?.coordinator === 'edit';
+
   // Giriş yapan kişi gerçek veriden gelir ve listenin başında gösterilir.
   const currentUser = useMemo(() => ({
-    id: 'me', name: me?.name || 'Yönetici', email: me?.email || '', role: 'president', scope: '', active: true,
+    id: 'me', name: me?.name || 'Yönetici', email: me?.email || '', role: myRoleId, scope: '', active: true,
     lastLogin: me?.lastLoginAt || null, isMe: true,
-  }), [me]);
+  }), [me, myRoleId]);
 
-  const allUsers = useMemo(() => [currentUser, ...users], [currentUser, users]);
+  const allUsers = useMemo(
+    () => [currentUser, ...users.filter(item => !coordinatorView || (ROLE_BY_ID[item.role] && !ROLE_BY_ID[item.role].locked))],
+    [currentUser, users, coordinatorView],
+  );
 
   const visibleUsers = useMemo(() => {
     const needle = query.trim().toLocaleLowerCase('tr-TR');
@@ -122,7 +134,9 @@ export default function UserRolesPage() {
       <div className="stk-page-head">
         <div>
           <h2>Kullanıcılar ve Yetkiler</h2>
-          <p>Panel kullanıcılarını, rollerini ve hangi modüllere erişebileceklerini yönetin</p>
+          <p>{coordinatorView
+            ? 'Panel kullanıcılarını görüntüleyin ve kendi erişim yetkilerinizi inceleyin'
+            : 'Panel kullanıcılarını, rollerini ve hangi modüllere erişebileceklerini yönetin'}</p>
         </div>
       </div>
 
@@ -131,6 +145,7 @@ export default function UserRolesPage() {
         <span>
           <strong>Önizleme modu:</strong> Giriş yapan hesabınız gerçek veriden gelir. Diğer kullanıcılar örnek kayıtlardır;
           eklediğiniz kullanıcılar ve yetki ayarları yalnızca bu tarayıcıda saklanır ve sunucuya gönderilmez.
+          {coordinatorView && !canManageUsers && ' Kullanıcıları yalnızca görüntüleyebilirsiniz; düzenleme yetkisi STK Genel Başkanı tarafından verilir.'}
         </span>
       </div>
 
@@ -139,7 +154,7 @@ export default function UserRolesPage() {
           Kullanıcı yönetimi <span className="ur-count">{allUsers.length}</span>
         </button>
         <button type="button" role="tab" aria-selected={tab === 'matrix'} className={tab === 'matrix' ? 'is-active' : ''} onClick={() => setTab('matrix')}>
-          Rol ve yetki matrisi
+          {coordinatorView ? 'Yetkilerim' : 'Rol ve yetki matrisi'}
         </button>
       </div>
 
@@ -156,14 +171,14 @@ export default function UserRolesPage() {
             <label className="stk-sr" htmlFor="ur-role-filter">Rol filtresi</label>
             <select id="ur-role-filter" className="stk-select" value={roleFilter} onChange={event => setRoleFilter(event.target.value)}>
               <option value="all">Tüm roller</option>
-              {ROLES.map(role => <option key={role.id} value={role.id}>{role.label}</option>)}
+              {visibleRoles.map(role => <option key={role.id} value={role.id}>{role.label}</option>)}
             </select>
-            <button type="button" className="stk-btn ur-toolbar__add" onClick={() => { setFormOpen(open => !open); setErrors({}); }} aria-expanded={formOpen}>
+            {canManageUsers && <button type="button" className="stk-btn ur-toolbar__add" onClick={() => { setFormOpen(open => !open); setErrors({}); }} aria-expanded={formOpen}>
               <StkIcon name={formOpen ? 'x' : 'users'} size={17} /> {formOpen ? 'Vazgeç' : 'Kullanıcı ekle'}
-            </button>
+            </button>}
           </div>
 
-          {formOpen && (
+          {canManageUsers && formOpen && (
             <form className="stk-card ur-form" onSubmit={submitForm} noValidate>
               <div className="stk-card__head"><div><h3>Yeni kullanıcı</h3><p>Kullanıcıya rolüne uygun erişim verilir</p></div></div>
               <div className="ur-form__grid">
@@ -221,7 +236,7 @@ export default function UserRolesPage() {
                         </div>
                       </td>
                       <td>
-                        {item.isMe ? (
+                        {item.isMe || !canManageUsers ? (
                           <span className={`ur-role ur-role--${item.role}`}>{ROLE_BY_ID[item.role].label}</span>
                         ) : (
                           <select
@@ -235,14 +250,14 @@ export default function UserRolesPage() {
                         )}
                       </td>
                       <td>
-                        {item.isMe || ROLE_BY_ID[item.role]?.scope === 'org' ? scopeLabel(item) : (
+                        {item.isMe || !canManageUsers || ROLE_BY_ID[item.role]?.scope === 'org' ? scopeLabel(item) : (
                           <ScopeSelect role={item.role} value={item.scope} onChange={value => updateUser(item.id, { scope: value })} />
                         )}
                       </td>
                       <td className="ur-date">{formatDate(item.lastLogin)}</td>
                       <td><span className={`stk-badge${item.active ? ' stk-badge--success' : ''}`}>{item.active ? 'Aktif' : 'Pasif'}</span></td>
                       <td className="ur-actions">
-                        {item.isMe ? <span className="ur-muted">—</span> : confirmId === item.id ? (
+                        {item.isMe || !canManageUsers ? <span className="ur-muted">—</span> : confirmId === item.id ? (
                           <span className="ur-confirm">
                             Kaldırılsın mı?
                             <button type="button" className="ur-link ur-link--danger" onClick={() => { setUsers(list => list.filter(row => row.id !== item.id)); setConfirmId(null); logActivity(me, 'Kullanıcı kaldırdı', item.name, 'Kullanıcı'); flash(`${item.name} kaldırıldı.`); }}>Evet</button>
@@ -264,7 +279,45 @@ export default function UserRolesPage() {
         </>
       )}
 
-      {tab === 'matrix' && (
+      {tab === 'matrix' && coordinatorView && (
+        <section className="stk-card">
+          <div className="stk-card__head">
+            <div>
+              <h3>Yetkilerim</h3>
+              <p>{ROLE_BY_ID.coordinator.label} rolünün modüllerdeki erişim düzeyi. Yetkiler STK Genel Başkanı tarafından belirlenir.</p>
+            </div>
+            <span className="ur-role ur-role--coordinator">{ROLE_BY_ID.coordinator.label}</span>
+          </div>
+          <div className="stk-table-wrap">
+            <table className="stk-table ur-matrix ur-matrix--mine">
+              <thead>
+                <tr>
+                  <th scope="col">Modül</th>
+                  <th scope="col">Erişim düzeyi</th>
+                </tr>
+              </thead>
+              <tbody>
+                {MODULES.map(module => {
+                  const level = matrix[module.id]?.coordinator || 'none';
+                  return (
+                    <tr key={module.id}>
+                      <th scope="row">{module.label}</th>
+                      <td><span className={`ur-level ur-level--${level}`}>{LEVELS.find(item => item.id === level)?.label}</span></td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <div className="ur-legend">
+            <span><i className="ur-level ur-level--edit" /> Düzenle: görüntüleme ve değişiklik</span>
+            <span><i className="ur-level ur-level--view" /> Görüntüle: yalnızca okuma</span>
+            <span><i className="ur-level ur-level--none" /> Yok: menüde görünmez</span>
+          </div>
+        </section>
+      )}
+
+      {tab === 'matrix' && !coordinatorView && (
         <>
           <section className="ur-roles" aria-label="Roller">
             {ROLES.map(role => (

@@ -1,0 +1,70 @@
+/* Gönüllü Listesi sayfası (STK paneli tasarımı) */
+.vl-tabs { display: flex; gap: 4px; margin-bottom: 16px; overflow-x: auto; border-bottom: 1px solid var(--stk-border); }
+.vl-tabs button { display: inline-flex; flex-shrink: 0; align-items: center; gap: 8px; margin-bottom: -1px; padding: 10px 14px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--stk-muted); font-weight: 600; cursor: pointer; }
+.vl-tabs button:hover { color: var(--stk-text); }
+.vl-tabs button.is-active { border-bottom-color: var(--stk-primary); color: var(--stk-primary-text); }
+.vl-tabs__count { padding: 1px 8px; border-radius: 999px; background: var(--stk-surface-2); color: var(--stk-muted); font-size: 12px; }
+.vl-tabs button.is-active .vl-tabs__count { background: var(--stk-primary-soft); color: var(--stk-primary-text); }
+
+.vl-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; }
+.vl-search { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 220px; max-width: 460px; height: 38px; padding: 0 12px; border: 1px solid var(--stk-border); border-radius: 9px; background: var(--stk-surface); color: var(--stk-muted); }
+.vl-search:focus-within { border-color: var(--stk-primary); }
+.vl-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--stk-text); font: inherit; }
+.vl-search__clear { display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--stk-muted); cursor: pointer; }
+.vl-search__clear:hover { background: var(--stk-surface-2); }
+.vl-toolbar .stk-select { height: 38px; }
+.vl-toolbar .stk-btn { height: 38px; }
+.stk-btn--ghost.is-pressed { border-color: var(--stk-primary); color: var(--stk-primary-text) !important; }
+.vl-filter-count { display: grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--stk-primary); color: #fff; font-size: 11px; }
+
+.vl-filters { margin-bottom: 14px; }
+.vl-filters__grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; align-items: end; gap: 14px; }
+.vl-field { display: flex; flex-direction: column; gap: 6px; }
+.vl-field label { font-size: 13px; font-weight: 600; }
+.vl-field .stk-select { width: 100%; height: 38px; }
+
+.vl-card { padding-bottom: 0; }
+.vl-card .stk-table-wrap { margin-bottom: 0; }
+.vl-table td { vertical-align: middle; }
+.vl-table tr.is-loading td { opacity: .5; }
+.vl-table tbody tr:hover td { background: var(--stk-surface-2); }
+.vl-person { display: flex; align-items: center; gap: 12px; padding: 0; border: 0; background: transparent; text-align: left; cursor: pointer; }
+.vl-person { min-width: 190px; }
+.vl-person strong { display: block; white-space: nowrap; }
+.vl-person small { display: block; color: var(--stk-muted); font-variant-numeric: tabular-nums; }
+.vl-person:hover strong { color: var(--stk-primary-text); text-decoration: underline; }
+.vl-person:focus-visible { outline: 2px solid var(--stk-primary); outline-offset: 3px; border-radius: 8px; }
+.vl-avatar { display: grid; flex-shrink: 0; place-items: center; width: 38px; height: 38px; border-radius: 50%; color: #fff; font-size: 13px; font-weight: 700; }
+.vl-muted { color: var(--stk-muted); white-space: nowrap; }
+.vl-badge--warning { background: var(--stk-warning-soft); color: var(--stk-warning); }
+.vl-badge--danger { background: var(--stk-danger-soft); color: var(--stk-danger); }
+
+.vl-actions { width: 56px; text-align: right; }
+.vl-menu { display: inline-block; }
+.vl-dots { font-size: 20px; line-height: 1; }
+.vl-menu__panel { position: fixed; z-index: 50; width: 190px; overflow: hidden; border: 1px solid var(--stk-border); border-radius: 10px; background: var(--stk-surface); box-shadow: 0 10px 30px rgba(16, 24, 40, .14); text-align: left; }
+.vl-menu__panel > button { display: block; width: 100%; padding: 10px 14px; border: 0; background: transparent; text-align: left; cursor: pointer; }
+.vl-menu__panel > button:hover { background: var(--stk-surface-2); }
+.vl-menu__panel > button.is-danger { color: var(--stk-danger); }
+.vl-menu__confirm { padding: 12px; }
+.vl-menu__confirm p { margin: 0 0 10px; font-size: 13px; line-height: 1.4; }
+.vl-menu__confirm div { display: flex; gap: 6px; }
+.vl-menu__confirm button { flex: 1; height: 32px; border: 1px solid var(--stk-border); border-radius: 8px; background: var(--stk-surface); font-size: 13px; font-weight: 600; cursor: pointer; }
+.vl-menu__confirm .vl-menu__danger-btn { border-color: var(--stk-danger); background: var(--stk-danger); color: #fff !important; }
+
+.vl-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 40px 16px; text-align: center; }
+.vl-empty h3 { margin: 4px 0 0; font-size: 16px; }
+.vl-empty p { margin: 0 0 6px; color: var(--stk-muted); }
+
+.vl-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 0 -20px; padding: 12px 20px; border-top: 1px solid var(--stk-border); }
+.vl-pager { display: flex; align-items: center; gap: 4px; }
+.vl-pager .stk-icon-btn:disabled { opacity: .4; cursor: default; }
+.vl-page { min-width: 34px; height: 34px; padding: 0 8px; border: 0; border-radius: 9px; background: transparent; font-weight: 600; cursor: pointer; }
+.vl-page:hover { background: var(--stk-surface-2); }
+.vl-page.is-active { background: var(--stk-primary); color: #fff !important; }
+
+@media (max-width: 720px) {
+  .vl-filters__grid { grid-template-columns: 1fr; }
+  .vl-search { max-width: none; flex-basis: 100%; }
+  .vl-toolbar .stk-select { flex: 1; }
+}

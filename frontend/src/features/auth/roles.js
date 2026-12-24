@@ -11,3 +11,7 @@ export const REPORT_ROLES = STAFF_ROLES;
 export const isStaff = role => STAFF_ROLES.includes(role);
 export const canViewReports = role => REPORT_ROLES.includes(role);
 export const usesWorkspace = role => WORKSPACE_ROLES.includes(role);
+
+// Gönüllü Koordinatörü kendi panelini STK paneli düzeninde (StkLayout) kullanır; Güvenlik ve Yedekleme bu panelde yoktur.
+export const COORDINATOR_ROLE = 'COORDINATOR';
+export const isCoordinator = role => role === COORDINATOR_ROLE;

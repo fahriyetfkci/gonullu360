@@ -1,0 +1,95 @@
+/* Gönüllü Haritası sayfası (choropleth) */
+.stk-shell {
+  --vmap-c0: var(--stk-land);
+  --vmap-c1: #c2e7dd;
+  --vmap-c2: #9fdacb;
+  --vmap-c3: #5fbfa9;
+  --vmap-c4: #23977f;
+  --vmap-c5: #0b5f52;
+  --vmap-stroke: #ffffff;
+}
+.stk-shell[data-theme='dark'] {
+  --vmap-c1: #1d3f3a;
+  --vmap-c2: #1f6156;
+  --vmap-c3: #228572;
+  --vmap-c4: #33ab93;
+  --vmap-c5: #7fe0cb;
+  --vmap-stroke: #171d23;
+}
+
+.vmap-filterbar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; align-items: end; gap: 12px; margin-bottom: 18px; padding: 14px 16px; }
+.vmap-filterbar__field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.vmap-filterbar__field label { font-size: 12.5px; font-weight: 600; color: var(--stk-muted); }
+.vmap-filterbar__field .stk-select { width: 100%; }
+.vmap-filterbar__field .stk-select:disabled { opacity: .6; cursor: not-allowed; }
+.vmap-filterbar__clear:disabled { opacity: .5; cursor: default; }
+
+.vmap-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); align-items: start; gap: 18px; margin-bottom: 18px; }
+.vmap-grid--bottom { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+
+.vmap-hover { color: var(--stk-muted); font-size: 13px; white-space: nowrap; }
+.vmap-hover strong { color: var(--stk-text); }
+
+.vmap-svg { display: block; width: 100%; height: auto; }
+.vmap-map-skeleton { width: 100%; aspect-ratio: 1020 / 460; }
+
+/* Renk sınıfları: 0 = gönüllü yok, 1–5 = artan yoğunluk */
+.vmap-c0 { fill: var(--vmap-c0); background: var(--vmap-c0); }
+.vmap-c1 { fill: var(--vmap-c1); background: var(--vmap-c1); }
+.vmap-c2 { fill: var(--vmap-c2); background: var(--vmap-c2); }
+.vmap-c3 { fill: var(--vmap-c3); background: var(--vmap-c3); }
+.vmap-c4 { fill: var(--vmap-c4); background: var(--vmap-c4); }
+.vmap-c5 { fill: var(--vmap-c5); background: var(--vmap-c5); }
+
+.vmap-province { stroke: var(--vmap-stroke); stroke-width: 1; stroke-linejoin: round; transition: opacity .15s; }
+.vmap-province[role='button'] { cursor: pointer; }
+.vmap-province.is-hover, .vmap-province:focus-visible { outline: none; opacity: .78; }
+.vmap-outline { fill: none; stroke: var(--stk-text); stroke-width: 2.5; stroke-linejoin: round; pointer-events: none; }
+
+.vmap-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 12px; color: var(--stk-muted); font-size: 12.5px; }
+.vmap-legend__title { font-weight: 600; color: var(--stk-text); }
+.vmap-legend__item { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+.vmap-legend__item i { display: inline-block; width: 22px; height: 12px; border: 1px solid var(--stk-border); border-radius: 3px; }
+.vmap-privacy { margin: 10px 0 0; }
+
+.vmap-detail { display: flex; flex-direction: column; max-height: 560px; }
+.vmap-detail__empty { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 32px 8px; text-align: center; }
+.vmap-detail__empty h3 { margin: 4px 0 0; font-size: 16px; }
+.vmap-detail__empty p { max-width: 260px; margin: 0; color: var(--stk-muted); font-size: 13px; line-height: 1.5; }
+.vmap-detail__subtitle { margin: 16px 0 6px; color: var(--stk-muted); font-size: 11.5px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; }
+
+.vmap-mini-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.vmap-mini-stats > div { padding: 10px; border-radius: 10px; background: var(--stk-surface-2); }
+.vmap-mini-stats small { display: block; color: var(--stk-muted); font-size: 12px; }
+.vmap-mini-stats strong { font-size: 19px; }
+
+.vmap-gender { margin-top: 14px; }
+.vmap-gender__bar { display: flex; gap: 2px; height: 8px; overflow: hidden; border-radius: 4px; background: var(--stk-surface-2); }
+.vmap-gender__bar span { flex-basis: 0; }
+.vmap-gender__legend { display: flex; gap: 14px; margin-top: 6px; color: var(--stk-muted); font-size: 12.5px; }
+.vmap-gender__legend i { display: inline-block; width: 8px; height: 8px; margin-right: 4px; border-radius: 2px; }
+.vmap-gender .is-women { background: #0e8a7e; }
+.vmap-gender .is-men { background: #e0902f; }
+
+.vmap-people { flex: 1; min-height: 0; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+.vmap-people a { display: flex; align-items: center; gap: 10px; padding: 7px 4px; border-radius: 8px; color: inherit; text-decoration: none; }
+.vmap-people a:hover { background: var(--stk-surface-2); }
+.vmap-people__avatar { display: grid; flex-shrink: 0; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--stk-primary-soft); color: var(--stk-primary-text); font-size: 12px; font-weight: 700; }
+.vmap-people__name { flex: 1; min-width: 0; font-weight: 600; }
+.vmap-people__name small { display: block; color: var(--stk-muted); font-weight: 400; }
+
+.vmap-rank { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.vmap-rank button { display: grid; grid-template-columns: 110px 1fr 36px; align-items: center; gap: 12px; width: 100%; padding: 6px; border: 0; border-radius: 8px; background: transparent; text-align: left; cursor: pointer; }
+.vmap-rank button:hover, .vmap-rank button.is-selected { background: var(--stk-surface-2); }
+.vmap-rank__bar { height: 10px; overflow: hidden; border-radius: 5px; background: var(--stk-surface-2); }
+.vmap-rank button:hover .vmap-rank__bar, .vmap-rank button.is-selected .vmap-rank__bar { background: var(--stk-border); }
+.vmap-rank__bar span { display: block; height: 100%; border-radius: 5px; }
+.vmap-rank__count { font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 1080px) {
+  .vmap-grid, .vmap-grid--bottom { grid-template-columns: 1fr; }
+  .vmap-filterbar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vmap-filterbar__clear { grid-column: 1 / -1; justify-content: center; }
+  .vmap-detail { max-height: none; }
+}
+@media (max-width: 520px) { .vmap-filterbar { grid-template-columns: 1fr; } }

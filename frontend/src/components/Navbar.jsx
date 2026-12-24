@@ -4,9 +4,11 @@ import { getNotifications, markNotificationRead } from '../services/api';
 import { Icon } from './workspace/Icon';
 import { useAuth } from '../features/auth/AuthProvider';
 import { isStaff } from '../features/auth/roles';
+import { useStkEmbedded } from '../features/stk/StkEmbed';
 
 export default function Navbar({ user, notifications }) {
   const { user: sessionUser, logout } = useAuth();
+  const embedded = useStkEmbedded();
   const [showNotifications, setShowNotifications] = useState(false);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const [managerNotifications, setManagerNotifications] = useState(notifications || []);
@@ -17,7 +19,7 @@ export default function Navbar({ user, notifications }) {
       return;
     }
 
-    if (!isStaff(sessionUser?.role)) {
+    if (embedded || !isStaff(sessionUser?.role)) {
       setManagerNotifications([]);
       return;
     }
@@ -32,7 +34,7 @@ export default function Navbar({ user, notifications }) {
       });
 
     return () => { active = false; };
-  }, [notifications, sessionUser?.role]);
+  }, [notifications, sessionUser?.role, embedded]);
 
   const safeNotifications = managerNotifications;
 
@@ -64,6 +66,9 @@ export default function Navbar({ user, notifications }) {
       // Backend yalnızca oturumdaki yöneticinin kendi bildirimini günceller.
     }
   };
+
+  // Gönüllü Koordinatörü panelinde açılan sayfalarda üst çubuğu StkLayout gösterir.
+  if (embedded) return null;
 
   return (
     <div

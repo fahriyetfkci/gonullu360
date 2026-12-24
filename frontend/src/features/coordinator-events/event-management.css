@@ -1,0 +1,195 @@
+/* Etkinlik Yönetimi sayfası. Düzen ve ortak parçalar (coord-card, coord-btn, coord-input…)
+   ../coordinator/coordinator.css dosyasından gelir; renkler koordinatör paneliyle aynıdır. */
+.cev-page, .cev-overlay {
+  --cev-surface: #fff; --cev-surface-2: #f7faf9; --cev-border: #e1e9e8; --cev-text: #142526; --cev-muted: #5d7273;
+  --cev-primary: #008078; --cev-primary-soft: #e2f5f3; --cev-primary-text: #007069;
+  --cev-success: #17693b; --cev-warning: #885100; --cev-warning-soft: #fdf1dc;
+}
+.cev-page { display: flex; flex-direction: column; gap: 20px; min-width: 0; color: var(--cev-text); }
+.cev-page .coord-input { width: 100%; }
+.cev-page textarea.coord-input { min-height: 0; }
+.cev-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.cev-inset { margin: 0 18px 14px; }
+.cev-muted { margin: 0 0 10px; color: var(--cev-muted); font-size: 13px; line-height: 1.5; }
+.cev-link { padding: 0; border: 0; background: transparent; font-weight: 600; text-decoration: underline; cursor: pointer; }
+
+/* Liste */
+.cev-toolbar { padding: 0 18px 14px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.cev-search { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 220px; max-width: 380px; height: 38px; padding: 0 12px; border: 1px solid var(--cev-border); border-radius: 9px; background: var(--cev-surface); color: var(--cev-muted); }
+.cev-search:focus-within { border-color: var(--cev-primary); outline: 2px solid var(--cev-primary-soft); }
+.cev-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: var(--cev-text); font: inherit; }
+.cev-filters { display: flex; gap: 4px; padding: 3px; border-radius: 10px; background: var(--cev-surface-2); }
+.cev-filters button { height: 32px; padding: 0 12px; border: 0; border-radius: 8px; background: transparent; color: var(--cev-muted); font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.cev-filters button:hover { color: var(--cev-text); }
+.cev-filters button.is-active { background: var(--cev-surface); color: var(--cev-primary-text); box-shadow: 0 1px 3px rgba(16, 24, 40, .12); }
+.cev-filters button:focus-visible, .cev-name:focus-visible, .cev-link:focus-visible { outline: 2px solid var(--cev-primary); outline-offset: 2px; }
+
+.cev-table-wrap.is-loading { opacity: .55; }
+.cev-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.cev-table td { vertical-align: middle; }
+.cev-table tbody tr:hover td { background: var(--cev-surface-2); }
+.cev-event { display: flex; align-items: center; gap: 12px; min-width: 200px; }
+.cev-event small, .cev-when small { display: block; margin-top: 2px; color: var(--cev-muted); font-size: 12.5px; }
+.cev-date { display: grid; flex-shrink: 0; align-content: center; width: 44px; height: 46px; border-radius: 10px; background: var(--cev-primary-soft); color: var(--cev-primary-text); font-size: 11.5px; line-height: 1.15; text-align: center; }
+.cev-date strong { display: block; font-size: 17px; }
+.cev-name { padding: 0; border: 0; background: transparent; font-weight: 600 !important; text-align: left; cursor: pointer; }
+.cev-name:hover { color: var(--cev-primary-text); text-decoration: underline; }
+.cev-when { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.cev-tags { display: flex; flex-wrap: wrap; gap: 4px 10px; }
+.cev-tags span { display: inline-flex; align-items: center; gap: 6px; }
+.cev-tags i, .cev-group i { flex-shrink: 0; width: 8px; height: 8px; border-radius: 50%; }
+.cev-status { height: 32px; font-size: 13px; font-weight: 600; }
+.cev-status--scheduled { color: var(--cev-warning); }
+.cev-status--completed { color: var(--cev-success); }
+.cev-status--cancelled { color: var(--cev-muted); }
+.cev-status option { color: var(--cev-text); }
+
+/* Form */
+.cev-form { display: grid; grid-template-columns: minmax(0, 1fr) 312px; gap: 18px; align-items: start; }
+.cev-form__main, .cev-form__side { display: grid; gap: 18px; min-width: 0; }
+@media (min-width: 1181px) { .cev-form__side { position: sticky; top: 16px; } }
+.cev-preview-note { display: flex; grid-column: 1 / -1; gap: 10px; align-items: flex-start; padding: 12px 14px; border: 1px solid var(--cev-border); border-radius: 12px; background: var(--cev-warning-soft); color: var(--cev-text); font-size: 13px; line-height: 1.5; }
+.cev-gap-top, .cev-field.cev-gap-top { margin-top: 16px; }
+
+/* Seçim kartları: mekân ve katılım kapsamı */
+.cev-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.cev-choices--two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cev-choice { display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 10px 12px; border: 1px solid var(--cev-border); border-radius: 10px; cursor: pointer; }
+.cev-choice:hover { border-color: var(--cev-primary); }
+.cev-choice.is-active { border-color: var(--cev-primary); background: var(--cev-primary-soft); color: var(--cev-primary-text); font-weight: 600; }
+.cev-choice input, .cev-service input { flex-shrink: 0; margin: 0; accent-color: var(--cev-primary); }
+.cev-choice--rich { align-items: flex-start; padding: 14px; }
+.cev-choice--rich input { margin-top: 2px; }
+.cev-choice--rich small { display: block; margin-top: 3px; color: var(--cev-muted); font-size: 12.5px; font-weight: 400; }
+.cev-choice:focus-within, .cev-service:focus-within, .cev-segments label:focus-within { outline: 2px solid var(--cev-primary); outline-offset: 1px; }
+
+/* Satır satır girilen listeler: konuşmacılar ve satın alma */
+.cev-rows { display: grid; gap: 10px; margin-bottom: 12px; }
+.cev-row { display: grid; gap: 10px; align-items: end; padding: 12px; border: 1px solid var(--cev-border); border-radius: 12px; background: var(--cev-surface-2); }
+.cev-row--speaker { grid-template-columns: repeat(3, minmax(0, 1fr)) 38px; }
+.cev-row--purchase { grid-template-columns: minmax(0, 1.3fr) minmax(170px, .9fr) minmax(0, 1.5fr) 38px; }
+.cev-row .coord-input { background: var(--cev-surface); }
+.cev-row__remove { width: 38px; height: 38px; padding: 0 !important; }
+.cev-qty { display: grid; grid-template-columns: minmax(64px, 1fr) minmax(86px, 1fr); gap: 6px; }
+.cev-qty .coord-input { min-width: 0; }
+.cev-services { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 4px 12px; }
+.cev-service { display: flex; align-items: center; gap: 9px; padding: 7px 8px; border-radius: 8px; cursor: pointer; }
+.cev-service:hover { background: var(--cev-surface-2); }
+.cev-subhead { margin: 22px 0 10px; padding-top: 18px; border-top: 1px solid var(--cev-border); }
+.cev-subhead h4 { margin: 0; font-size: 13px; }
+.cev-subhead p { margin: 3px 0 0; color: var(--cev-muted); font-size: 12.5px; }
+.cev-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.cev-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.cev-field--wide { grid-column: 1 / -1; }
+.cev-field > label, .cev-field > legend, .cev-label { padding: 0; font-size: 13px; font-weight: 600; }
+.cev-field > legend { margin-bottom: 6px; }
+.cev-field > small { color: var(--cev-muted); font-size: 12.5px; }
+.cev-textarea { height: auto; min-height: 110px; padding: 10px 12px; resize: vertical; }
+.cev-affix { display: flex; align-items: center; height: 38px; border: 1px solid var(--cev-border); border-radius: 9px; background: var(--cev-surface); }
+.cev-affix:focus-within { border-color: var(--cev-primary); outline: 2px solid var(--cev-primary-soft); }
+.cev-affix span { padding: 0 4px 0 12px; color: var(--cev-muted); }
+.cev-affix--end span { padding: 0 12px 0 4px; }
+.cev-affix input { flex: 1; min-width: 0; height: 100%; padding: 0 8px 0 0; border: 0; outline: 0; background: transparent; color: var(--cev-text); font: inherit; }
+.cev-affix--end input { padding: 0 0 0 12px; }
+.cev-segments { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cev-segments label { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px; border: 1px solid var(--cev-border); border-radius: 9px; cursor: pointer; }
+.cev-segments label.is-active { border-color: var(--cev-primary); background: var(--cev-primary-soft); color: var(--cev-primary-text); font-weight: 600; }
+.cev-segments input, .cev-group input { margin: 0; accent-color: var(--cev-primary); }
+.cev-poster { display: flex; align-items: center; gap: 16px; padding: 14px; border: 1px dashed var(--cev-border); border-radius: 12px; background: var(--cev-surface-2); }
+.cev-poster img, .cev-poster__empty { display: grid; flex-shrink: 0; place-items: center; width: 92px; height: 92px; border-radius: 10px; background: var(--cev-surface); color: var(--cev-muted); object-fit: cover; }
+.cev-poster > div { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
+.cev-poster strong { max-width: 100%; overflow-wrap: anywhere; }
+.cev-poster small { margin-bottom: 4px; color: var(--cev-muted); font-size: 12.5px; }
+.cev-form__footer { display: flex; grid-column: 1 / -1; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; }
+.cev-form__footer .coord-message { flex: 1 1 100%; padding: 12px 14px; }
+
+.cev-page .event-calendar__heading, .cev-page .event-calendar__heading > div { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.cev-page .event-calendar__heading { margin-bottom: 12px; }
+.cev-page .event-calendar__heading strong { font-size: 14px; }
+.cev-page .event-calendar__heading span { color: var(--cev-muted); font-size: 13px; }
+.cev-page .event-calendar__heading button { width: 28px; height: 28px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--cev-muted); font-size: 18px; line-height: 1; cursor: pointer; }
+.cev-page .event-calendar__heading button:hover { background: var(--cev-surface-2); color: var(--cev-text); }
+.cev-page .event-calendar__grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.cev-page .event-calendar__weekdays { margin-bottom: 4px; color: var(--cev-muted); font-size: 12px; text-align: center; }
+.cev-page .event-calendar__grid button { aspect-ratio: 1; min-height: 0; padding: 0; border: 0; border-radius: 9px; background: transparent; font-size: 13px; font-variant-numeric: tabular-nums; cursor: pointer; }
+.cev-page .event-calendar__grid button:hover { background: var(--cev-primary-soft); }
+.cev-page .event-calendar__grid button.is-outside { color: var(--cev-muted); opacity: .55; }
+.cev-page .event-calendar__grid button.is-selected { background: var(--cev-primary); color: #fff; font-weight: 700; opacity: 1; }
+.cev-page .event-calendar button:focus-visible { outline: 2px solid var(--cev-primary); outline-offset: 1px; }
+.cev-selected-date { margin: 12px 0; color: var(--cev-primary-text); font-weight: 600; text-align: center; }
+.cev-times { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+.cev-groups { display: grid; gap: 2px; max-height: 240px; margin: 0 -8px; overflow-y: auto; }
+.cev-group { display: flex; align-items: center; gap: 9px; padding: 8px; border-radius: 8px; cursor: pointer; }
+.cev-group:hover { background: var(--cev-surface-2); }
+.cev-group span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.cev-group small { color: var(--cev-muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.cev-add-group, .cev-new-group { margin-top: 12px; }
+.cev-new-group { display: flex; gap: 8px; }
+
+/* Katılımcı penceresi */
+.cev-overlay { position: fixed; inset: 0; z-index: 170; display: grid; place-items: center; padding: 16px; background: rgba(15, 20, 25, .5); }
+.cev-dialog { width: min(520px, 100%); max-height: min(680px, calc(100vh - 32px)); padding: 22px; overflow-y: auto; border-radius: 16px; background: var(--cev-surface); box-shadow: 0 24px 60px rgba(0, 0, 0, .25); }
+.cev-dialog header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.cev-dialog h3 { margin: 0; font-size: 18px; overflow-wrap: anywhere; }
+.cev-dialog header p { margin: 4px 0 0; color: var(--cev-muted); }
+.cev-dialog h4 { margin: 20px 0 8px; font-size: 14px; }
+.cev-dialog .coord-message { margin: 12px 0 0; padding: 12px 14px; }
+.cev-dialog h3 { color: var(--cev-text); }
+.cev-details { display: grid; gap: 14px; margin-bottom: 18px; padding: 14px; border-radius: 10px; background: var(--cev-surface-2); line-height: 1.5; }
+.cev-details:empty { display: none; }
+.cev-details h5 { margin: 0 0 4px; color: var(--cev-muted); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .02em; }
+.cev-details p { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
+.cev-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; margin: 0; }
+.cev-facts dt { color: var(--cev-muted); font-size: 12px; }
+.cev-facts dd { margin: 1px 0 0; font-weight: 600; overflow-wrap: anywhere; }
+.cev-list { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.cev-list li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+.cev-list small { flex-basis: 100%; color: var(--cev-muted); font-size: 12.5px; }
+.cev-list__qty { margin-left: auto; color: var(--cev-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cev-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.cev-chips span { padding: 3px 10px; border-radius: 999px; background: var(--cev-primary-soft); color: var(--cev-primary-text); font-size: 12.5px; font-weight: 600; }
+.cev-details__note { color: var(--cev-muted); font-size: 12px; }
+.cev-details__sub { margin: 4px 0 6px !important; font-size: 12.5px; font-weight: 600; }
+.cev-dialog { width: min(600px, 100%); }
+.cev-results, .cev-people { margin: 0; padding: 0; list-style: none; }
+.cev-results { margin-top: 6px; padding: 4px; border: 1px solid var(--cev-border); border-radius: 10px; }
+.cev-results .cev-muted { margin: 0; padding: 8px 10px; }
+.cev-results button { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: 8px; background: transparent; text-align: left; cursor: pointer; }
+.cev-results button:hover:not(:disabled), .cev-results button:focus-visible { background: var(--cev-primary-soft); outline: 0; }
+.cev-results button:disabled { cursor: default; opacity: .6; }
+.cev-results small { display: block; color: var(--cev-muted); }
+.cev-results em { color: var(--cev-primary-text); font-style: normal; font-weight: 600; }
+.cev-people li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--cev-border); }
+.cev-people li:last-child { border-bottom: 0; }
+.cev-people a { color: var(--cev-primary-text); font-weight: 600; }
+.cev-people small { color: var(--cev-muted); }
+
+@media (max-width: 1180px) { .cev-row--purchase { grid-template-columns: minmax(0, 1fr) minmax(170px, .8fr) 38px; } .cev-row--purchase .cev-field:nth-child(3) { grid-column: 1 / 3; } .cev-row--purchase .cev-row__remove { grid-column: 3; grid-row: 1; } .cev-form { grid-template-columns: minmax(0, 1fr); } .cev-form__main, .cev-form__side { display: contents; } }
+/* Tek sütunda takvim mekândan, gruplar kapsamdan hemen sonra gelir. */
+@media (max-width: 1180px) {
+  .cev-preview-note { order: 0; } .cev-s-basic { order: 1; } .cev-s-place { order: 2; } .cev-s-date { order: 3; } .cev-s-content { order: 4; }
+  .cev-s-scope { order: 5; } .cev-s-groups { order: 6; } .cev-s-speakers { order: 7; } .cev-s-requests { order: 8; } .cev-s-poster { order: 9; } .cev-form__footer { order: 10; }
+}
+@media (max-width: 720px) {
+  .cev-grid, .cev-form__side, .cev-choices, .cev-choices--two, .cev-facts { grid-template-columns: minmax(0, 1fr); }
+  .cev-row--speaker, .cev-row--purchase { grid-template-columns: minmax(0, 1fr) 38px; }
+  .cev-row .cev-field { grid-column: 1; }
+  .cev-row__remove { grid-column: 2; grid-row: 1; }
+  .cev-search { flex-basis: 100%; max-width: none; }
+  .cev-filters { width: 100%; overflow-x: auto; }
+  .cev-filters button { flex: 1 0 auto; }
+  .cev-form__footer .coord-btn { flex: 1; height: 42px; }
+  /* Telefonda her etkinlik bir karta dönüşür. */
+  .cev-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .cev-table, .cev-table tbody, .cev-table tr, .cev-table td { display: block; }
+  .cev-table tr { padding: 14px 20px; border-top: 1px solid var(--cev-border); }
+  .cev-table td { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 5px 0; border: 0; }
+  .cev-table td[data-label]::before { content: attr(data-label); flex-shrink: 0; color: var(--cev-muted); font-size: 12.5px; }
+  .cev-table tbody tr:hover td { background: transparent; }
+  .cev-table td.cev-when { justify-content: flex-start; gap: 8px; }
+  .cev-when > span { margin-left: auto; }
+  .cev-when small { margin: 0; }
+  .cev-tags { justify-content: flex-end; }
+}
+.cev-poster__empty { font-size: 26px; }

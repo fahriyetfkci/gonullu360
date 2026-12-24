@@ -23,7 +23,8 @@ import SecurityPage from './features/coordinator/SecurityPage';
 import LoginPage from './features/auth/LoginPage';
 import UserRolesPage from './pages/UserRolesPage';
 import { useAuth } from './features/auth/AuthProvider';
-import { canViewReports, isStaff, usesWorkspace } from './features/auth/roles';
+import { canViewReports, isCoordinator, isStaff, usesWorkspace } from './features/auth/roles';
+import CoordinatorApp from './features/coordinator-panel/CoordinatorApp';
 
 const coordinatorPages = {
   '#reports': ReportsPage, '#volunteer-search': VolunteerSearchPage, '#groups': GroupsPage, '#map': MapPage,
@@ -60,6 +61,7 @@ function App() {
     if (hash === '#data-entry') return 'data-entry';
     if (hash === '#notifications') return 'notifications';
     if (hash === '#users-roles') return 'users-roles';
+    if (hash === '#volunteer-map') return 'volunteer-map';
     return 'dashboard';
   };
 
@@ -97,6 +99,9 @@ function App() {
 
   // Other roles currently have access to account settings only.
   if (needsSettingsRedirect) return <SettingsPage />;
+
+  // Gönüllü Koordinatörü kendi panelini (STK paneli düzeni) kullanır; diğer roller aşağıdaki sayfaları görür.
+  if (isCoordinator(user.role)) return <CoordinatorApp page={currentPage} />;
 
   if (currentPage === '#reports' && !canViewReports(user.role)) return <Dashboard />;
   const CoordinatorPage = coordinatorPages[currentPage];

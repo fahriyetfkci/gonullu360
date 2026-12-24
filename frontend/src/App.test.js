@@ -22,6 +22,8 @@ jest.mock('./features/auth/AuthProvider', () => ({
   }),
 }));
 
+jest.mock('./pages/Dashboard', () => () => <h1>Anasayfa paneli</h1>);
+
 afterEach(() => { mockUserRole = 'ADMIN'; });
 
 test.each(['VOLUNTEER', 'STK_PRESIDENT'])('opens settings without admin management for %s', async role => {
@@ -34,15 +36,26 @@ test.each(['VOLUNTEER', 'STK_PRESIDENT'])('opens settings without admin manageme
   expect(screen.queryByRole('button', { name: /Form Yönetimi/ })).not.toBeInTheDocument();
 });
 
-test('coordinator sees the operation menu and opens coordinator pages', async () => {
+test('coordinator uses its own panel: STK layout menu without Güvenlik ve Yedekleme and Raporlar', async () => {
   mockUserRole = 'COORDINATOR';
-  window.location.hash = '#groups';
+  window.location.hash = '#data-entry';
   render(<App />);
-  expect(await screen.findByRole('heading', { level: 1, name: 'Gönüllü Gruplama' })).toBeInTheDocument();
-  expect(window.location.hash).toBe('#groups');
-  for (const label of ['Anasayfa', 'Raporlar', 'Gönüllü Listesi', 'Gönüllü Ara', 'Gönüllü Gruplama', 'Gönüllü Haritası', 'Etkinlik Yönetimi', 'Başvurular', 'Form Yönetimi', 'Veri Girişi', 'Bildirim ve İletişim', 'Güvenlik ve Yedekleme', 'Ayarlar']) {
-    expect(screen.getByRole('button', { name: new RegExp(label) })).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: 'Kişi' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Koyu temaya geç' })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Menüyü daralt' })).not.toBeInTheDocument();
+  for (const label of ['Anasayfa', 'Gönüllü Listesi', 'Gönüllü Haritası', 'Etkinlik Yönetimi', 'Form Yönetimi', 'Veri Girişi', 'Bildirim ve İletişim', 'Kullanıcılar ve Yetkiler', 'Ayarlar']) {
+    expect(screen.getAllByRole('button', { name: new RegExp(label) }).length).toBeGreaterThan(0);
   }
+  expect(screen.queryByRole('button', { name: /Güvenlik ve Yedekleme/ })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /Raporlar/ })).not.toBeInTheDocument();
+});
+
+test.each(['#groups', '#reports', '#security'])('coordinator is sent to its home page from %s', async hash => {
+  mockUserRole = 'COORDINATOR';
+  window.location.hash = hash;
+  render(<App />);
+  expect(await screen.findByRole('heading', { name: 'Anasayfa paneli' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Koyu temaya geç' })).toBeInTheDocument();
 });
 
 test('STK genel başkanı sees the operation menu', async () => {
@@ -56,7 +69,7 @@ test('STK genel başkanı sees the operation menu', async () => {
   }
 });
 
-test.each(['ADMIN', 'PRESIDENT', 'COORDINATOR'])('%s sees Raporlar in the menu and opens the reports page', async role => {
+test.each(['ADMIN', 'PRESIDENT'])('%s sees Raporlar in the menu and opens the reports page', async role => {
   mockUserRole = role;
   window.location.hash = '#reports';
   render(<App />);
