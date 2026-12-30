@@ -6,6 +6,7 @@ import { resolve } from "node:path";
 import { env } from "./config/env";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler";
 import { requestLogger } from "./middleware/requestLogger";
+import { provincialRouter } from "./modules/provincial/provincial.router";
 import { authRouter } from "./modules/auth/auth.router";
 import { formRouter } from "./modules/forms/form.router";
 import { eventRouter } from "./modules/events/event.router";
@@ -46,6 +47,7 @@ export function createApp(): express.Application {
     setHeaders: (response) => response.setHeader("Cross-Origin-Resource-Policy", "cross-origin"),
   }));
   app.get("/health", (_req, res) => res.json({ status: "ok", timestamp: new Date().toISOString() }));
+  app.use("/api/provincial", provincialRouter);
   app.use("/api/auth", authRouter);
   app.use("/api/forms", formRouter);
   app.use("/api/events", eventRouter);

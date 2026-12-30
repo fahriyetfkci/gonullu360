@@ -24,6 +24,8 @@ const emptyForm = {
   startTime: "09:00",
   endTime: "10:00",
   type: "IN_PERSON",
+  city: "",
+  expenses: "",
   address: "",
   capacity: "",
   registrationFormId: "",
@@ -153,6 +155,8 @@ export default function EventManagementFeature() {
         startsAt: turkeyIso(form.date, form.startTime),
         endsAt: turkeyIso(form.date, form.endTime),
         timezone: "Europe/Istanbul",
+        city: form.city.trim() || null,
+        expenses: form.expenses === "" ? null : Number(form.expenses),
         address: form.type === "IN_PERSON" ? form.address.trim() : null,
         capacity: form.capacity ? Number(form.capacity) : null,
         registrationFormId: form.registrationFormId || null,
@@ -309,6 +313,17 @@ export default function EventManagementFeature() {
                         maxLength={80}
                       />
                     </div>
+                  </label>
+                </div>
+
+                <div className="form-grid form-grid--two">
+                  <label>
+                    <span>İl</span>
+                    <input name="city" value={form.city} onChange={changeField} maxLength={80} />
+                  </label>
+                  <label>
+                    <span>Etkinlik gideri (TL)</span>
+                    <input type="number" name="expenses" min="0" step="0.01" value={form.expenses} onChange={changeField} />
                   </label>
                 </div>
 

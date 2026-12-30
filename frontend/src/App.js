@@ -14,6 +14,7 @@ import ProfilePage from './pages/ProfilePage';
 import FormBuilderFeature from './features/form-builder/FormBuilderFeature';
 import EventManagementFeature from './features/event-management/EventManagementFeature';
 import LoginPage from './features/auth/LoginPage';
+import ProvincialPanel from './features/provincial/ProvincialPanel';
 import { useAuth } from './features/auth/AuthProvider';
 
 function App() {
@@ -49,7 +50,7 @@ function App() {
 
   const [currentPage, setCurrentPage] = useState(getCurrentPage());
   const settingsPages = ['settings', 'profile-edit', 'notification-settings'];
-  const needsSettingsRedirect = status === 'authenticated' && user?.role !== 'ADMIN'
+  const needsSettingsRedirect = status === 'authenticated' && !['ADMIN', 'PROVINCIAL'].includes(user?.role)
     && currentPage !== 'public-form' && !settingsPages.includes(currentPage);
 
   useEffect(() => {
@@ -82,6 +83,7 @@ function App() {
   // Other roles currently have access to account settings only.
   if (needsSettingsRedirect) return <SettingsPage />;
 
+  if (user?.role === 'PROVINCIAL' && !settingsPages.includes(currentPage)) return <ProvincialPanel />;
   if (currentPage === 'application') return <ApplicationDetailPage key={window.location.hash} />;
   if (currentPage === 'data-entry') return <DataEntryPage />;
   if (currentPage === 'notifications') return <NotificationsPage />;

@@ -10,6 +10,7 @@ datasource db {
 enum Role {
   ADMIN
   VOLUNTEER
+  PROVINCIAL
 }
 
 enum EventType {
@@ -46,6 +47,7 @@ model User {
   orgId               String
   email               String
   name                String    @default("Yönetici")
+  province            String?
   passwordHash        String
   phone               String?
   jobTitle            String?
@@ -147,6 +149,8 @@ model Event {
   slug               String
   type               EventType
   status             EventStatus @default(SCHEDULED)
+  city               String?
+  expenses           Decimal? @db.Decimal(14, 2)
   startsAt           DateTime
   endsAt             DateTime
   timezone           String      @default("Europe/Istanbul")
@@ -166,6 +170,7 @@ model Event {
   participants     EventParticipant[]
 
   @@unique([orgId, slug])
+  @@index([orgId, city, startsAt])
   @@index([orgId, startsAt])
   @@index([orgId, status, startsAt])
   @@index([registrationFormId])
@@ -246,6 +251,8 @@ model Volunteer {
   active         Boolean  @default(true)
   createdAt      DateTime @default(now()) @map("created_at")
 
+  kvkkConsent    Boolean? @map("kvkk_consent")
+  profileNotes VolunteerProfileNote[]
   profile      VolunteerProfile?
   interests    VolunteerInterest[]
   educations   VolunteerEducation[]
@@ -297,6 +304,13 @@ model VolunteerProfile {
   volunteerCode        String?   @unique @map("volunteer_code")
   birthDate            DateTime? @map("birth_date") @db.Date
   department           String?
+  district             String?
+  profession           String?
+  source               String?
+  sourceCreatedBy      String? @map("source_created_by")
+  groups               String[] @default([])
+  consentAt            DateTime? @map("consent_at")
+  guardianConsent      Boolean? @map("guardian_consent")
   phone                String?
   email                String?
   address              String?
@@ -366,6 +380,8 @@ model EventParticipant {
   id          Int @id @default(autoincrement())
   volunteerId Int @map("volunteer_id")
   eventId     String @map("event_id")
+  attended    Boolean @default(true)
+  hours       Int @default(0)
 
   volunteer Volunteer @relation(fields: [volunteerId], references: [id], onDelete: Cascade)
   event     Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
@@ -374,4 +390,16 @@ model EventParticipant {
   @@index([volunteerId])
   @@index([eventId])
   @@map("event_participants")
+}
+
+model VolunteerProfileNote {
+  id          Int       @id @default(autoincrement())
+  volunteerId Int       @map("volunteer_id")
+  author      String
+  text        String
+  createdAt   DateTime  @default(now()) @map("created_at")
+  volunteer   Volunteer @relation(fields: [volunteerId], references: [id], onDelete: Cascade)
+
+  @@index([volunteerId, createdAt])
+  @@map("volunteer_profile_notes")
 }

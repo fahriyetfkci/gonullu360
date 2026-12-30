@@ -20,6 +20,8 @@ interface EventRecordData {
   startsAt: Date;
   endsAt: Date;
   timezone: string;
+  city?: string | null;
+  expenses?: number | null;
   address: string | null;
   capacity: number | null;
   contactInfo: string | null;
@@ -59,6 +61,8 @@ function eventData(body: EventInput): EventRecordData {
     startsAt: new Date(body.startsAt),
     endsAt: new Date(body.endsAt),
     timezone: body.timezone,
+    city: body.city,
+    expenses: body.expenses,
     address: body.type === "ONLINE" ? null : body.address || null,
     capacity: body.capacity ?? null,
     contactInfo: body.contactInfo || null,

@@ -49,7 +49,9 @@ const menuItems = [
 
 export default function Sidebar() {
   const { logout, user } = useAuth();
-  const visibleMenuItems = menuItems.filter(item => user?.role === 'ADMIN' || ['settings', 'logout'].includes(item.page));
+  const visibleMenuItems = menuItems.filter(item => user?.role === 'ADMIN'
+    || (user?.role === 'PROVINCIAL' && item.page === 'dashboard')
+    || ['settings', 'logout'].includes(item.page));
   const [isOpen, setIsOpen] = useState(true);
 
   const getCurrentPage = () => {

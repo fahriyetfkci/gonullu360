@@ -16,6 +16,8 @@ const eventInputSchema = z
     startsAt: z.string().datetime({ offset: true }),
     endsAt: z.string().datetime({ offset: true }),
     timezone: z.string().trim().min(1).max(64).default("Europe/Istanbul"),
+    city: z.string().trim().min(1).max(80).nullable().optional(),
+    expenses: z.number().min(0).max(999999999999.99).multipleOf(0.01).nullable().optional(),
     address: z.string().trim().max(500).nullable().optional(),
     capacity: z.number().int().positive().max(1_000_000).nullable().optional(),
     contactInfo: z.string().trim().max(250).nullable().optional(),

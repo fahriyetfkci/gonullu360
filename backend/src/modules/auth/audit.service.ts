@@ -3,6 +3,7 @@ import { prisma } from "../../database/prisma";
 import { logger } from "../../utils/logger";
 
 export type AuditAction =
+  | "Rapor indirdi"
   | "REGISTER"
   | "LOGIN_SUCCESS"
   | "LOGIN_FAILURE"
