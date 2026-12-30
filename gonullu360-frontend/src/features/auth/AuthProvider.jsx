@@ -23,8 +23,11 @@ export function AuthProvider({ children }) {
       if (active) { setUser(null); setStatus('anonymous'); }
     });
     const expired = () => { setUser(null); setStatus('anonymous'); };
+    // Destek modunda görüntülenen hesap değişince (features/platform/supportMode.js)
+    const switched = event => { localStorage.setItem('authUser', JSON.stringify(event.detail)); setUser(event.detail); };
     window.addEventListener('auth:logout', expired);
-    return () => { active = false; window.removeEventListener('auth:logout', expired); };
+    window.addEventListener('auth:user', switched);
+    return () => { active = false; window.removeEventListener('auth:logout', expired); window.removeEventListener('auth:user', switched); };
   }, []);
 
   const login = useCallback(async (email, password, mfaCode = '', backupCode = '') => {

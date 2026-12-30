@@ -15,7 +15,11 @@ import accountRoutes from './routes/account';
 import dataEntryRoutes from './routes/dataEntry';
 import messageRoutes from './routes/messages';
 import eventExtraRoutes from './routes/eventExtras';
+import platformRoutes from './routes/platform';
+import accountExtraRoutes from './routes/accountExtras';
+import { billingRoutes, supportRoutes } from './routes/organizationServices';
 import { startScheduledMessageWorker } from './services/messagingService';
+import { startSandboxCleanup } from './services/supportSandboxService';
 import { config } from './config';
 import prisma from './db/prisma';
 import { hashPassword } from './security/password';
@@ -80,6 +84,10 @@ app.use('/api/account', accountRoutes);
 app.use('/api/data-entry', dataEntryRoutes);
 app.use('/api/messages', messageRoutes);
 app.use('/api/event-extras', eventExtraRoutes);
+app.use('/api/platform', platformRoutes);
+app.use('/api/account', accountExtraRoutes);
+app.use('/api/billing', billingRoutes);
+app.use('/api/support', supportRoutes);
 app.use(notFoundHandler);
 app.use(errorHandler);
 
@@ -88,6 +96,7 @@ if (require.main === module) {
     .then(() => {
       const stopEducationStatsScheduler = startEducationStatsScheduler();
       const stopScheduledMessageWorker = startScheduledMessageWorker();
+      const stopSandboxCleanup = startSandboxCleanup();
       const server = app.listen(PORT, (listenError?: Error) => {
         if (listenError) {
           logger.error('server.listen_failed', { port: PORT, error: listenError.message });
@@ -100,6 +109,7 @@ if (require.main === module) {
         logger.info('server.stopping', { signal });
         stopEducationStatsScheduler();
         stopScheduledMessageWorker();
+        stopSandboxCleanup();
         server.close(() => { void Promise.all([prisma.$disconnect(), disconnectRedis()]).finally(() => process.exit(0)); });
       };
       process.once('SIGTERM', () => shutdown('SIGTERM'));

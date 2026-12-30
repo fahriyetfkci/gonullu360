@@ -1,15 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import Sidebar from '../../components/Sidebar';
 import Navbar from '../../components/Navbar';
 import { useAuth } from '../auth/AuthProvider';
 import SettingsIcon from './SettingsIcon';
 import { getSettingsPanels } from './settingsPanels';
+import { SettingsShellContext } from './settingsShellContext';
 import { getAccountProfile } from './profileApi';
 import './SettingsPage.css';
 
 const profileEditUrl = '#settings/profile-edit';
 
 export function SettingsShell({ title = 'Ayarlar', children }) {
+  const CustomShell = useContext(SettingsShellContext);
+  if (CustomShell) return <CustomShell title={title}>{children}</CustomShell>;
   return (
     <div className="settings-layout">
       <Sidebar />
@@ -24,7 +27,7 @@ export function SettingsShell({ title = 'Ayarlar', children }) {
   );
 }
 
-function ProfileCard() {
+export function ProfileCard() {
   const [profile, setProfile] = useState(null);
   const [error, setError] = useState('');
   const [attempt, setAttempt] = useState(0);

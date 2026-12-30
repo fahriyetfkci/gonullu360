@@ -1,0 +1,8 @@
+/* Destek modu şeridi: STK panelinin üzerinde, sayfa içeriğini kapatmadan altta durur. */
+.pf-support-banner { position: fixed; left: 50%; bottom: 18px; z-index: 700; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; max-width: calc(100vw - 32px); box-sizing: border-box; padding: 10px 12px 10px 16px; border: 1px solid #f3d9a4; border-radius: 12px; background: #fff7e6; color: #8a5a00; font-size: 13px; box-shadow: 0 12px 32px rgba(15, 23, 42, .18); }
+.pf-support-banner b { color: #6b4400; }
+.pf-support-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; background: #e0901f; box-shadow: 0 0 0 4px rgba(224, 144, 31, .2); }
+.pf-support-banner button { flex-shrink: 0; padding: 6px 12px; border: 1px solid #e0b25c; border-radius: 8px; background: #fff; color: #6b4400; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.pf-support-banner button:hover:not(:disabled) { background: #fff1d6; }
+.pf-support-banner button:disabled { opacity: .6; cursor: default; }
+@media (max-width: 760px) { .pf-support-banner { flex-wrap: wrap; bottom: 10px; } }

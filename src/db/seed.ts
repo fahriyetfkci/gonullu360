@@ -87,7 +87,7 @@ async function main() {
   });
 
   const manager = await prisma.user.create({
-    data: { organizationId: organization.id, name: 'Enes Acar', email: 'enes@gonullu360.com', password: await hashPassword(seedUserPassword), role: Role.ADMIN },
+    data: { organizationId: organization.id, name: 'Enes Acar', email: 'enes@gonullu360.com', password: await hashPassword(seedUserPassword), role: Role.ADMIN, jobTitle: 'Genel Başkan' },
   });
   await prisma.user.create({
     data: { organizationId: organization.id, name: 'Ayşe Kaya', email: 'ayse@gonullu360.com', password: await hashPassword(seedUserPassword), role: Role.VOLUNTEER },

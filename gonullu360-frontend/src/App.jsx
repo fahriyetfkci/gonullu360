@@ -1,5 +1,8 @@
 import React, { lazy, Suspense, useEffect, useState } from "react";
 import { useAuth } from './features/auth/AuthProvider';
+import { usePlatformAccess } from './features/platform/usePlatformAccess';
+import { useSupportSession } from './features/platform/supportMode';
+import SupportBanner from './features/platform/SupportBanner';
 
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const VolunteerListPage = lazy(() => import('./pages/VolunteerListPage'));
@@ -19,6 +22,7 @@ const DataRecordsPage = lazy(() => import('./pages/DataRecordsPage'));
 const ApplicationsPage = lazy(() => import('./pages/ApplicationsPage'));
 const CommunicationPage = lazy(() => import('./pages/CommunicationPage'));
 const UsersPage = lazy(() => import('./pages/UsersPage'));
+const PlatformRoutes = lazy(() => import('./features/platform/PlatformRoutes'));
 
 const PageLoading = () => <div style={{minHeight:'100vh',display:'grid',placeItems:'center',color:'#7f8b92'}}>Yükleniyor…</div>;
 
@@ -69,6 +73,10 @@ function App() {
   const [currentPage, setCurrentPage] = useState(getCurrentPage());
   const [routeHash, setRouteHash] = useState(window.location.hash);
   const { status } = useAuth();
+  // Platform yöneticisi (süper admin) ise STK paneli yerine platform paneli açılır.
+  const platformAccess = usePlatformAccess(status === 'authenticated');
+  // Destek modu: süper admin bir STK panelini o STK'nın yöneticisi olarak görüntüler.
+  const supportSession = useSupportSession(status === 'authenticated' ? platformAccess : 'loading');
 
   useEffect(() => {
     const handleHashChange = () => {
@@ -85,6 +93,8 @@ function App() {
 
   if (status === 'loading') return <PageLoading />;
   if (status !== 'authenticated') return <Suspense fallback={<PageLoading />}><LoginPage /></Suspense>;
+  if (platformAccess === 'loading') return <PageLoading />;
+  if (platformAccess === true && !supportSession) return <Suspense fallback={<PageLoading />}><PlatformRoutes /></Suspense>;
 
   let page;
 
@@ -131,6 +141,7 @@ function App() {
   if (currentPage === "users") page = <UsersPage />;
 
   page ??= <Dashboard />;
+  if (supportSession) return <><Suspense fallback={<PageLoading />}>{page}</Suspense><SupportBanner session={supportSession} /></>;
   return <Suspense fallback={<PageLoading />}>{page}</Suspense>;
 }
 

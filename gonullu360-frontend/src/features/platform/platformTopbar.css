@@ -1,0 +1,89 @@
+/* Süper admin üst çubuğu, arama paleti, mobil menü ve koyu tema (yalnızca .pf-shell içinde geçerli). */
+
+/* ---- Üst çubuk (components/Navbar.jsx ile aynı ölçüler) ---- */
+.pf-topbar { position: sticky; top: 0; z-index: 100; display: flex; align-items: center; justify-content: flex-end; gap: 18px; min-height: 46px; padding: 6px 24px; box-sizing: border-box; background: #fff; border-bottom: 1px solid #eee; box-shadow: 0 2px 10px rgba(32, 45, 60, .05); }
+.pf-icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; border: none; border-radius: 8px; background: transparent; color: #777; cursor: pointer; }
+.pf-icon-btn:hover { background: #f5f7f7; }
+.pf-menu-btn { display: none; margin-right: auto; }
+.pf-topbar kbd { padding: 1px 6px; border: 1px solid #dfe3e8; border-radius: 5px; background: #fff; color: #6b7280; font: inherit; font-size: 11px; }
+
+.pf-user-chip { display: flex; align-items: center; gap: 10px; padding: 5px 8px; border: none; border-radius: 8px; background: transparent; font: inherit; text-align: left; cursor: pointer; }
+.pf-user-chip.open, .pf-bell.open { background: #f5f7f7; }
+.pf-user-avatar { display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; flex-shrink: 0; overflow: hidden; border: 1px solid #ddd; border-radius: 50%; background: #f1f3f5; color: #888; font-size: 20px; }
+.pf-user-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.pf-user-text { display: flex; flex-direction: column; line-height: 1.2; }
+.pf-user-text strong { max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; color: #333; }
+.pf-user-text small { margin-top: 3px; font-size: 11px; color: #999; }
+.pf-user-caret { margin-left: 2px; font-size: 12px; color: #888; transition: transform .2s ease; }
+.pf-user-chip.open .pf-user-caret { transform: rotate(180deg); }
+.pf-bell { position: relative; display: flex; align-items: center; padding: 6px; border: none; border-radius: 8px; background: transparent; font: inherit; font-size: 21px; cursor: pointer; }
+.pf-dot-badge { position: absolute; top: -3px; right: -3px; display: flex; align-items: center; justify-content: center; min-width: 16px; height: 16px; padding: 0 3px; border: 2px solid #fff; border-radius: 10px; background: #e74c3c; color: #fff; font-size: 10px; font-style: normal; }
+
+/* ---- Açılır menüler ---- */
+.pf-pop-anchor { position: relative; }
+.pf-popover { position: absolute; top: calc(100% + 6px); right: 0; z-index: 110; box-sizing: border-box; overflow: hidden; border: 1px solid #eee; border-radius: 10px; background: #fff; box-shadow: 0 6px 18px rgba(0, 0, 0, .12); }
+.pf-popover--user { width: 190px; }
+.pf-popover-user { padding: 12px 14px; border-bottom: 1px solid #f0f0f0; }
+.pf-popover-user p { margin: 0; font-size: 13px; font-weight: 600; color: #333; }
+.pf-popover-user span { font-size: 11px; color: #999; }
+.pf-popover--user > a, .pf-popover--user > button { display: flex; align-items: center; gap: 9px; width: 100%; box-sizing: border-box; padding: 10px 14px; border: none; background: none; color: #555; font: inherit; font-size: 13px; text-align: left; text-decoration: none; cursor: pointer; }
+.pf-popover--user > a:hover, .pf-popover--user > button:hover { background: #f7f9f9; }
+.pf-popover--user > .pf-logout { color: #e74c3c; }
+.pf-popover--wide { width: 320px; max-width: calc(100vw - 24px); max-height: 400px; overflow-y: auto; }
+.pf-popover-head { display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid #f0f0f0; font-size: 13px; color: #333; }
+.pf-popover-head strong { font-weight: 600; }
+.pf-popover-head button { padding: 0; border: none; background: none; color: #0f8f7a; font: inherit; font-size: 12px; cursor: pointer; }
+.pf-notice { display: block; width: 100%; padding: 12px 16px; border: none; border-bottom: 1px solid #f0f0f0; background: #fff; color: #333; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.pf-notice.unread { background: #f0faf8; }
+.pf-notice small { display: block; margin-top: 2px; font-size: 11px; color: #aaa; }
+
+/* ---- Arama kutusu ve altında açılan sonuçlar (Ctrl+K) ---- */
+.pf-search { position: relative; width: 240px; transition: width .15s ease; }
+.pf-search.open { width: 320px; }
+.pf-search-box { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border: 1px solid #e3e7eb; border-radius: 9px; background: #f8fafb; color: #8a94a3; cursor: text; }
+.pf-search.open .pf-search-box { border-color: #0f9f8a; background: #fff; box-shadow: 0 0 0 3px rgba(15, 159, 138, .12); }
+.pf-search-box input { flex: 1; min-width: 0; border: none; outline: none; background: transparent; color: #1f2937; font: inherit; font-size: 13px; }
+.pf-search-results { position: absolute; top: calc(100% + 6px); left: 0; right: 0; z-index: 200; max-height: 360px; overflow-y: auto; padding: 6px; border: 1px solid #e8ebef; border-radius: 12px; background: #fff; box-shadow: 0 16px 40px rgba(15, 23, 42, .14); }
+.pf-search-results button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: none; border-radius: 8px; background: none; color: #374151; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+.pf-search-results button span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pf-search-results button small { color: #8a94a3; font-size: 11.5px; }
+.pf-search-results button.active { background: #e9f7f4; color: #0f8f7a; }
+
+.pf-palette-empty { padding: 22px 12px; text-align: center; color: #8a94a3; font-size: 13px; }
+
+/* ---- Mobil menü ---- */
+.pf-sidebar-backdrop { position: fixed; inset: 0; z-index: 119; background: rgba(17, 24, 39, .35); }
+@media (max-width: 760px) {
+  .pf-topbar { padding: 6px 12px; gap: 6px; }
+  .pf-menu-btn { display: inline-flex; }
+  .pf-search { width: 40px; }
+  .pf-sidebar .pf-sidebar-toggle { display: none; }
+  .pf-search.open { position: absolute; left: 12px; right: 12px; width: auto; z-index: 210; }
+  .pf-search-box kbd, .pf-user-text, .pf-user-caret { display: none; }
+  .pf-sidebar.open { display: flex; box-shadow: 0 0 40px rgba(15, 23, 42, .25); }
+}
+
+/* ---- Koyu tema (yalnızca renkler değişir) ---- */
+.pf-dark, .pf-shell--settings.pf-dark { background: #0f141a; color-scheme: dark; }
+.pf-dark :is(.pf-topbar, .pf-sidebar, .pf-popover, .pf-search-results, .pf-menu-list, .g360-card, .g360-list-row, .g360-dialog, .g360-dialog > header, .pf-kpi, .settings-general, .settings-profile, .profile-edit-card, .notification-settings-card, .security-card) { background: #171e26; border-color: #27313c; }
+.pf-dark .pf-topbar { box-shadow: none; }
+.pf-dark :is(.g360-main, .settings-main, .g360-table td, .g360-switch, .g360-field, .pf-dialog-text, .pf-features, .pf-legend li, .pf-task, .pf-search-box input, .pf-search-results button, .pf-popover--user > a, .pf-menu-list button, .settings-row, .settings-contact, .settings-address, .profile-edit-fields label, .notification-settings-option, .notification-settings-group legend, .security-form label) { color: #d5dbe1; }
+.pf-dark :is(h1, h2, h3, strong, .pf-user-text strong, .pf-popover-user p, .pf-popover-head, .pf-price b, .pf-dl dd, .pf-kpi-text strong) { color: #f1f4f7; }
+.pf-dark :is(.g360-table th, .g360-table td, .g360-tabs, .g360-dialog > footer, .pf-popover-head, .pf-popover-user, .pf-notice, .settings-row, .settings-address, .profile-edit-page > h2, .profile-edit-tab, .profile-edit-identity, .notification-settings-heading, .notification-settings-group legend) { border-color: #27313c; }
+.pf-dark :is(.g360-table tbody tr, .pf-icon-btn, .pf-popover--user > a, .pf-popover--user > button, .pf-menu-list button, .pf-nav-item, .pf-task, .pf-ticket-row, button.settings-row, a.settings-row):hover { background: #1f2832; }
+.pf-dark :is(.pf-user-chip.open, .pf-bell.open) { background: #1f2832; }
+.pf-dark :is(.g360-input, .g360-select, .g360-textarea, .g360-segment, .g360-chip, .g360-btn:not(.g360-btn--primary), .pf-search-box, .pf-search.open .pf-search-box, .settings-edit-link, .settings-row select, .profile-edit-fields input, .profile-edit-fields textarea, .security-form input) { background: #10161d; border-color: #2c3742; color: #d5dbe1; }
+.pf-dark .g360-btn--danger:not(.g360-btn--primary) { color: #ef7d72; }
+.pf-dark .g360-btn:not(.g360-btn--primary):hover:not(:disabled) { background: #1f2832; }
+.pf-dark :is(.pf-topbar kbd, .pf-user-avatar) { background: #1f2832; border-color: #2c3742; color: #aab4be; }
+.pf-dark .recharts-cartesian-grid line { stroke: #27313c; }
+.pf-dark :is(.pf-tile, .pf-org-avatar, .pf-avatar, .settings-avatar, .g360-list-icon) { background: #1f2f35; }
+.pf-dark .pf-dot-badge { border-color: #171e26; }
+.pf-dark .pf-icon-btn { color: #c3cbd3; }
+.pf-dark .pf-notice { background: #171e26; color: #d5dbe1; }
+.pf-dark .pf-notice.unread { background: #14302c; }
+.pf-dark .pf-reply { background: #14302c; color: #d5dbe1; }
+.pf-dark .pf-nav-item { color: #c3cbd3; }
+.pf-dark :is(.pf-nav-item.active, .pf-search-results button.active) { background: #123b35; color: #5fd3bf; }
+.pf-dark :is(.pf-popover--user > .pf-logout, .pf-menu-list button.is-danger) { color: #ef7d72; }
+.pf-dark .pf-sidebar-brand img { filter: brightness(1.15); }

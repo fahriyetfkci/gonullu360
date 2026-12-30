@@ -1,3 +1,4 @@
+import { rejectSupportToken } from '../middleware/superAdmin';
 import { Router, Request } from 'express';
 import prisma from '../db/prisma';
 import { getVolunteerProfile, updateVolunteerProfile, VolunteerProfileUpdate } from '../db/volunteerProfileService';
@@ -192,7 +193,7 @@ router.get('/map', async (req: OrganizationRequest, res) => {
   return res.json(responsePayload);
 });
 
-router.post('/map/sync', authMiddleware, requireManager, async (_req, res) => {
+router.post('/map/sync', authMiddleware, requireManager, rejectSupportToken, async (_req, res) => {
   try {
     await syncEducationInstitutionStats();
     return res.json(educationSyncResponseSchema.parse({ message: 'Eğitim istatistikleri güncellendi.' }));

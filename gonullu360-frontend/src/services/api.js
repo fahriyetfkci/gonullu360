@@ -29,14 +29,26 @@ export const clearSession = () => {
   localStorage.removeItem(USER_KEY);
 };
 
+// Süper admin destek modu: etkin olduğunda istekler destek oturumu token'ıyla gider.
+// Bu token süresi dolunca ya da oturum kapatılınca normal oturuma sessizce dönülmez; destek modu sonlandırılır.
+let supportAccessToken = null;
+export const setSupportAccessToken = (token) => { supportAccessToken = token || null; };
+
 axios.interceptors.request.use((config) => {
-  if (accessToken) config.headers.Authorization = `Bearer ${accessToken}`;
+  const token = config.supportToken || supportAccessToken || accessToken;
+  if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
 
 axios.interceptors.response.use(response => response, async error => {
   const original = error.config;
   const isAuthRequest = original?.url?.includes('/auth/login') || original?.url?.includes('/auth/refresh');
+  if (error.response?.status === 401 && supportAccessToken && !isAuthRequest) {
+    supportAccessToken = null;
+    window.dispatchEvent(new Event('support:expired'));
+    // Destek oturumu bittiyse istek, yöneticinin kendi oturumuyla bir kez daha denenir (ör. sayfa yenilemede /auth/me).
+    if (original?.url?.includes('/platform/support-session')) return Promise.reject(error);
+  }
   if (error.response?.status !== 401 || original?._retried || isAuthRequest) return Promise.reject(error);
   original._retried = true;
   try {
@@ -78,6 +90,8 @@ export const refreshSession = async () => {
 };
 
 export const logout = async () => {
+  // Destek modunda "Çıkış Yap" yalnızca girilen hesaptan çıkar; süper adminin kendi oturumu açık kalır.
+  if (supportAccessToken) { window.dispatchEvent(new Event('support:exit')); return; }
   try { await axios.post(`${API_URL}/auth/logout`, null, { headers: csrfHeader() }); } catch {
     // Sunucuya ulaşılamasa bile yerel oturum güvenli biçimde kapatılır.
   } finally {

@@ -84,6 +84,14 @@ export async function deliverMessage(messageId: number) {
 
   const channel = message.channel as Channel;
   const recipients = await resolveRecipients(message.organizationId, message.recipientQuery as RecipientQuery);
+  // Destek modu kopyasından gerçek kişilere mesaj gitmez.
+  if (await prisma.organization.count({ where: { id: message.organizationId, sandboxOfId: { not: null } } })) {
+    await prisma.sentMessage.update({
+      where: { id: messageId },
+      data: { status: 'LOGGED', sentAt: new Date(), recipientCount: recipients.length, error: 'Destek modu (demo): gerçek gönderim yapılmadı' },
+    });
+    return;
+  }
   const providerReady = channel === 'sms' ? smsConfigured() : emailConfigured();
 
   if (!providerReady) {

@@ -136,7 +136,8 @@ router.delete('/:eventId/:kind/:id', async (req: AuthRequest, res: Response) => 
   const item = eventId && id ? await prisma.eventExtra.findFirst({ where: { id, eventId, kind: String(req.params.kind) } }) : null;
   if (!item) return res.status(404).json({ error: 'Kayıt bulunamadı' });
   await prisma.eventExtra.delete({ where: { id: item.id } });
-  if (item.storageKey) {
+  // Destek modu kopyası gerçek STK'nın dosyasını gösterir; yalnızca bu kurumun yüklediği dosya diskten silinir.
+  if (item.storageKey?.startsWith(`${req.user!.organizationId}-`)) {
     const directory = photoDirectory();
     const filePath = path.resolve(directory, item.storageKey);
     if (filePath.startsWith(`${directory}${path.sep}`)) await unlink(filePath).catch(() => undefined);

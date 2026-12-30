@@ -57,6 +57,13 @@ model User {
   auditLogs               AuditLog[]
   eventsCreated           Event[]                  @relation("EventCreatedBy")
 
+  // Süper admin (platform yöneticisi) paneli
+  isSuperAdmin      Boolean              @default(false) @map("is_super_admin")
+  supportTickets    SupportTicket[]      @relation("SupportTicketCreatedBy")
+  supportReplies    SupportTicketReply[] @relation("SupportTicketReplyAuthor")
+  supportSessions   SupportSession[]
+  notificationPrefs Json?                @map("notification_prefs")
+
   @@unique([organizationId, email])
   @@index([organizationId])
   @@map("users")
@@ -109,6 +116,18 @@ model Organization {
   reportTasks   ReportTask[]
   sentMessages  SentMessage[]
 
+  // Süper admin (platform yöneticisi) paneli
+  type            String?                   @map("org_type")
+  city            String?
+  contactEmail    String?                   @map("contact_email")
+  subscription    OrganizationSubscription?
+  invoices        Invoice[]
+  supportTickets  SupportTicket[]
+  supportSessions SupportSession[]
+  // Doluysa bu kayıt gerçek bir STK değil, destek modu için açılmış geçici kopyadır
+  sandboxOfId     String?                   @map("sandbox_of_id")
+
+  @@index([sandboxOfId])
   @@map("organizations")
 }
 
@@ -572,4 +591,132 @@ model EventExtra {
 
   @@index([eventId, kind, createdAt])
   @@map("event_extras")
+}
+
+// ---------------------------------------------------------------------------
+// Süper admin (platform yöneticisi) paneli: paketler, abonelikler, faturalar
+// ve STK'ların Gönüllü360 ekibine açtığı destek talepleri.
+// ---------------------------------------------------------------------------
+
+enum SubscriptionStatus {
+  ACTIVE
+  TRIAL
+}
+
+enum SupportTicketStatus {
+  OPEN
+  ANSWERED
+  CLOSED
+}
+
+model Plan {
+  id             String   @id @default(cuid())
+  name           String   @unique
+  price          Int      @default(0)
+  period         String   @default("Yıllık")
+  volunteerLimit Int      @default(0) @map("volunteer_limit")
+  userLimit      Int      @default(0) @map("user_limit")
+  smsQuota       Int      @default(0) @map("sms_quota")
+  features       String[] @default([])
+  sortOrder      Int      @default(0) @map("sort_order")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at")
+
+  subscriptions OrganizationSubscription[]
+
+  @@map("plans")
+}
+
+model OrganizationSubscription {
+  id             String             @id @default(cuid())
+  organizationId String             @unique @map("organization_id")
+  planId         String             @map("plan_id")
+  status         SubscriptionStatus @default(ACTIVE)
+  startsAt       DateTime           @map("starts_at")
+  endsAt         DateTime           @map("ends_at")
+  price          Int                @default(0)
+  period         String             @default("Yıllık")
+  createdAt      DateTime           @default(now()) @map("created_at")
+  updatedAt      DateTime           @default(now()) @updatedAt @map("updated_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  plan         Plan         @relation(fields: [planId], references: [id], onDelete: Restrict)
+
+  @@index([planId])
+  @@index([endsAt])
+  @@map("organization_subscriptions")
+}
+
+model Invoice {
+  id             String   @id @default(cuid())
+  organizationId String   @map("organization_id")
+  number         String   @unique
+  issuedAt       DateTime @default(now()) @map("issued_at")
+  amount         Int
+  status         String   @default("Ödendi")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, issuedAt])
+  @@map("invoices")
+}
+
+model SupportTicket {
+  id             String              @id @default(cuid())
+  organizationId String              @map("organization_id")
+  createdById    String?             @map("created_by_id")
+  subject        String
+  body           String
+  status         SupportTicketStatus @default(OPEN)
+  createdAt      DateTime            @default(now()) @map("created_at")
+  updatedAt      DateTime            @default(now()) @updatedAt @map("updated_at")
+
+  organization Organization         @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  createdBy    User?                @relation("SupportTicketCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  replies      SupportTicketReply[]
+
+  @@index([status, createdAt])
+  @@index([organizationId, createdAt])
+  @@map("support_tickets")
+}
+
+model SupportTicketReply {
+  id         String   @id @default(cuid())
+  ticketId   String   @map("ticket_id")
+  authorId   String?  @map("author_id")
+  authorName String   @map("author_name")
+  body       String
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  ticket SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  author User?         @relation("SupportTicketReplyAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([ticketId, createdAt])
+  @@map("support_ticket_replies")
+}
+
+// Destek modu: platform yöneticisinin bir STK panelini o STK'nın yöneticisi gibi görüntülediği,
+// süreli ve kayıt altındaki oturumlar.
+model SupportSession {
+  id             String    @id @default(cuid())
+  userId         String    @map("user_id")
+  organizationId String    @map("organization_id")
+  ipAddress      String    @map("ip_address")
+  userAgent      String?   @map("user_agent")
+  startedAt      DateTime  @default(now()) @map("started_at")
+  expiresAt      DateTime  @map("expires_at")
+  endedAt        DateTime? @map("ended_at")
+  // Hangi hesap olarak girildi ve değişikliklerin yapıldığı geçici kopya
+  targetUserId          String? @map("target_user_id")
+  targetUserName        String? @map("target_user_name")
+  sandboxOrganizationId String? @map("sandbox_organization_id")
+  sandboxUserId         String? @map("sandbox_user_id")
+
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@index([userId, startedAt])
+  @@index([organizationId, startedAt])
+  @@map("support_sessions")
 }
