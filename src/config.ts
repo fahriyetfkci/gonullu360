@@ -35,6 +35,7 @@ const envSchema = z.object({
   SMS_API_KEY: z.string().optional(),
   SMS_SENDER: z.string().optional(),
   EVENT_PHOTO_DIR: z.string().min(1).default('storage/event-photos'),
+  MFA_ENCRYPTION_KEY: z.string().optional(),
 });
 
 const parsed = envSchema.safeParse(process.env);
@@ -100,4 +101,5 @@ export const config = {
     sender: env.SMS_SENDER,
   },
   eventPhotoDir: env.EVENT_PHOTO_DIR,
+  mfaEncryptionKey: env.MFA_ENCRYPTION_KEY,
 };

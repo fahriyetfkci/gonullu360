@@ -1,4 +1,4 @@
-import { getVolunteers } from '../services/api';
+import { getStoredUser, getVolunteer, getVolunteerProfile, getVolunteers } from '../services/api';
 import React, { useEffect, useState } from 'react';
 import { EditVolunteerDialog, EventHistoryDialog, SendMessageDialog } from './VolunteerActionDialogs';
 
@@ -26,6 +26,24 @@ export default function VolunteerList({
   const [activeMenu, setActiveMenu] = useState(null);
   const [menuPosition, setMenuPosition] = useState(null);
   const [actionDialog, setActionDialog] = useState(null);
+  const sessionUser = getStoredUser();
+  const normalizedRole = String(sessionUser?.role || '').trim().toUpperCase();
+  const isProvinceManager = normalizedRole === 'IL_SORUMLUSU' || normalizedRole === 'İL SORUMLUSU';
+
+  const volunteerActions = isProvinceManager
+    ? ['Detayları Gör', 'Düzenle', 'Etkinlik Geçmişi']
+    : ['Detayları Gör', 'Düzenle', 'Etkinlik Geçmişi', 'Mesaj Gönder'];
+
+  const openEditDialog = async (volunteer) => {
+    let payload = volunteer;
+    try {
+      const [detail, profile] = await Promise.all([getVolunteer(volunteer.id), getVolunteerProfile(volunteer.id)]);
+      payload = { ...detail, phone: profile?.contact?.phone || "", email: profile?.contact?.email || "", contact: profile?.contact || {} };
+    } catch {
+      // Detay alınamazsa eldeki kayıtla düzenleme açılır; iletişim alanları gönderilmez.
+    }
+    setActionDialog({ type: 'edit', volunteer: payload });
+  };
 
   useEffect(() => {
     const fetchVolunteers = async () => {
@@ -483,12 +501,7 @@ export default function VolunteerList({
                         overflow: 'hidden',
                       }}
                     >
-                      {[
-                        'Detayları Gör',
-                        'Düzenle',
-                        'Etkinlik Geçmişi',
-                        'Mesaj Gönder',
-                      ].map((action) => (
+                      {volunteerActions.map((action) => (
                         <button
                           key={action}
                           type="button"
@@ -497,7 +510,7 @@ export default function VolunteerList({
                               localStorage.setItem('selectedVolunteerId', String(volunteer.id));
                               window.location.hash = `#profile/${volunteer.id}`;
                             }
-                            if (action === 'Düzenle') setActionDialog({ type: 'edit', volunteer });
+                            if (action === 'Düzenle') void openEditDialog(volunteer);
                             if (action === 'Etkinlik Geçmişi') setActionDialog({ type: 'history', volunteer });
                             if (action === 'Mesaj Gönder') setActionDialog({ type: 'message', volunteer });
                             setActiveMenu(null);
@@ -567,6 +580,8 @@ export default function VolunteerList({
         <EditVolunteerDialog
           volunteer={actionDialog.volunteer}
           cities={cities}
+          provinceName={sessionUser?.provinceName || ""}
+          isProvinceManager={isProvinceManager}
           onClose={() => setActionDialog(null)}
           onSaved={(updated) => {
             setVolunteers((current) => current.map((item) => (item.id === updated.id ? { ...item, ...updated } : item)));

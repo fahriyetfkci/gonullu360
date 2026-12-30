@@ -1,0 +1,502 @@
+/* IL Veri Girişi ekranı: STK Başkanı workspace ölçüleri, IL tema tokenları. */
+.records-shell {
+  display: flex;
+  width: 100%;
+  min-height: 100vh;
+  background: var(--g360-bg-page);
+  color: var(--g360-text);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.records-content {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.records-main {
+  display: flex;
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 32px 32px 56px;
+  box-sizing: border-box;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.records-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px 32px;
+  flex-wrap: wrap;
+}
+
+.records-head h1 {
+  margin: 0;
+  color: var(--g360-text);
+  font-size: 30px;
+  line-height: 1.15;
+  font-weight: 650;
+  letter-spacing: -.022em;
+}
+
+.records-head p {
+  margin: 6px 0 0;
+  max-width: 68ch;
+  color: var(--g360-text-soft);
+  font-size: 15px;
+}
+
+.records-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Segment görünümlü sekmeler. */
+.records-tabs {
+  display: inline-flex;
+  align-self: flex-start;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 8px;
+  background: var(--g360-surface-muted);
+}
+
+.records-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--g360-text-soft);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.records-tab:hover { color: var(--g360-text); }
+.records-tab.active {
+  background: var(--g360-surface);
+  color: var(--g360-text);
+  box-shadow: 0 1px 2px var(--g360-shadow-segment-color);
+}
+.records-tab span {
+  color: var(--g360-text-soft);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Paneller. */
+.records-panel {
+  min-width: 0;
+  padding: 22px 24px;
+  border: 1px solid var(--g360-border);
+  border-radius: 10px;
+  background: var(--g360-surface);
+  box-sizing: border-box;
+}
+
+.records-panel--danger { border-color: var(--g360-danger-border-soft); }
+
+.records-panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px 20px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.records-panel-head h2 {
+  margin: 0;
+  color: var(--g360-text);
+  font-size: 17px;
+  line-height: 1.3;
+  font-weight: 650;
+  letter-spacing: -.01em;
+}
+
+.records-panel-head p {
+  margin: 3px 0 0;
+  color: var(--g360-text-soft);
+  font-size: 13px;
+}
+
+/* Düz satır listesi. */
+.records-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.records-row {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+  padding: 14px 0;
+  border-top: 1px solid var(--g360-border);
+}
+
+.records-row:first-child { border-top: 0; padding-top: 0; }
+.records-row:last-child { padding-bottom: 0; }
+
+.records-row-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: var(--g360-brand-soft);
+  color: var(--g360-brand-text);
+}
+
+.records-row-icon.is-success {
+  background: var(--g360-success-soft);
+  color: var(--g360-success-text);
+}
+
+.records-row.is-overdue .records-row-icon {
+  background: var(--g360-danger-soft);
+  color: var(--g360-danger);
+}
+
+.records-row-body {
+  min-width: 0;
+  padding-top: 2px;
+}
+
+.records-row-body strong {
+  display: block;
+  color: var(--g360-text);
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.records-row-body small {
+  display: block;
+  margin-top: 2px;
+  color: var(--g360-text-soft);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.records-row-body .records-row-warning { color: var(--g360-danger-text); }
+
+.records-row-side {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  max-width: 420px;
+}
+
+.records-row-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.records-date {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 0 9px;
+  border: 1px solid var(--g360-border);
+  border-radius: 6px;
+  background: var(--g360-surface-soft);
+  color: var(--g360-text-secondary);
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.records-date.is-overdue {
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  min-height: 0;
+  padding: 5px 9px;
+  border-color: var(--g360-danger-border-soft);
+  background: var(--g360-danger-soft);
+  color: var(--g360-danger-text);
+  line-height: 1.2;
+}
+
+.records-date em {
+  font-style: normal;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: .05em;
+}
+
+.records-empty {
+  padding: 36px 24px;
+  text-align: center;
+  color: var(--g360-text-soft);
+  font-size: 13.5px;
+}
+
+.records-empty strong {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--g360-text);
+  font-size: 15px;
+}
+
+.records-alert {
+  display: flex;
+  align-items: center;
+  padding: 12px 14px;
+  border-radius: 8px;
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.records-alert--success { background: var(--g360-success-soft-2); color: var(--g360-success-text); }
+.records-alert--error { background: var(--g360-danger-soft); color: var(--g360-danger-text); }
+
+.records-more {
+  margin-top: 4px;
+  padding-top: 12px;
+  border-top: 1px solid var(--g360-border);
+  text-align: center;
+}
+
+.records-linkbtn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--g360-brand-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.records-linkbtn:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+.records-upload-cta { padding: 18px 24px; }
+.records-cta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.records-cta .records-row-body { flex: 1; min-width: 220px; padding-top: 0; }
+
+/* Sayfa içi ve diyalog içi IL ortak bileşenlerini workspace ölçülerine getir. */
+.records-shell .g360-btn {
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--g360-border-strong);
+  border-radius: 7px;
+  background: var(--g360-surface);
+  color: var(--g360-text-secondary);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.records-shell .g360-btn:hover:not(:disabled) {
+  border-color: var(--g360-brand);
+  background: var(--g360-hover-brand);
+}
+
+.records-shell .g360-btn--primary {
+  border-color: var(--g360-brand);
+  background: var(--g360-brand);
+  color: var(--g360-on-brand);
+}
+
+.records-shell .g360-btn--primary:hover:not(:disabled) {
+  border-color: var(--g360-brand-hover);
+  background: var(--g360-brand-hover);
+}
+
+.records-shell .g360-btn--danger {
+  border-color: var(--g360-danger);
+  color: var(--g360-danger);
+}
+
+.records-shell .g360-btn--danger:hover:not(:disabled) {
+  border-color: var(--g360-danger);
+  background: var(--g360-danger-soft);
+}
+
+.records-shell .g360-btn--sm {
+  min-height: 32px;
+  padding: 0 11px;
+  font-size: 13px;
+}
+
+.records-shell .g360-btn--icon {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+}
+
+.records-shell .g360-badge {
+  padding: 2px 8px;
+  border-radius: 5px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.records-shell .g360-badge--warning { background: var(--g360-warning-soft); color: var(--g360-warning-text); }
+.records-shell .g360-badge--success { background: var(--g360-success-soft); color: var(--g360-success-text); }
+.records-shell .g360-badge--danger { background: var(--g360-danger-soft); color: var(--g360-danger); }
+
+/* Diyaloglar. */
+.records-shell .g360-dialog {
+  width: min(520px, 100%);
+  max-height: calc(100vh - 40px);
+  border: 1px solid var(--g360-border);
+  border-radius: 12px;
+  background: var(--g360-surface);
+  color: var(--g360-text);
+  box-shadow: 0 24px 60px var(--g360-shadow-dialog-color);
+}
+
+.records-shell .g360-dialog--wide { width: min(900px, 100%); }
+
+.records-shell .g360-dialog > header {
+  padding: 22px 26px 16px;
+  border-bottom: 1px solid var(--g360-border);
+  background: var(--g360-surface);
+}
+
+.records-shell .g360-dialog > header small {
+  color: var(--g360-brand-text);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .08em;
+}
+
+.records-shell .g360-dialog > header h2 {
+  margin-top: 4px;
+  font-size: 19px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.records-shell .g360-dialog > header p {
+  margin-top: 4px;
+  color: var(--g360-text-soft);
+  font-size: 13px;
+}
+
+.records-shell .g360-dialog-body { padding: 22px 26px; }
+
+.records-shell .g360-dialog > footer {
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 16px 26px 20px;
+  border-top: 1px solid var(--g360-border);
+}
+
+.records-shell .g360-dialog > footer .g360-feedback {
+  margin-right: auto;
+  color: var(--g360-danger-text);
+}
+
+.records-shell .g360-form-grid { gap: 18px; }
+
+.records-shell .g360-field {
+  gap: 7px;
+  color: var(--g360-text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.records-shell .g360-input,
+.records-shell .g360-textarea {
+  min-height: 42px;
+  padding: 9px 12px;
+  border: 1px solid var(--g360-border-strong);
+  border-radius: 7px;
+  background: var(--g360-surface);
+  color: var(--g360-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.records-shell .g360-input:focus,
+.records-shell .g360-textarea:focus {
+  border-color: var(--g360-brand);
+  box-shadow: 0 0 0 3px var(--g360-focus-ring-color);
+  outline: none;
+}
+
+.records-shell .g360-textarea {
+  min-height: 140px;
+  line-height: 1.55;
+  resize: vertical;
+}
+
+.records-shell .g360-table-wrap {
+  border-color: var(--g360-border) !important;
+  border-radius: 10px !important;
+}
+
+.records-shell .g360-table { font-size: 13.5px; }
+.records-shell .g360-table th {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--g360-border);
+  color: var(--g360-text-soft);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.records-shell .g360-table td {
+  padding: 12px;
+  border-bottom: 1px solid var(--g360-border);
+  color: var(--g360-text-secondary);
+}
+.records-shell .g360-table tbody tr:hover { background: var(--g360-bg-hover-soft); }
+
+.records-shell .g360-pagination {
+  margin-top: 12px;
+  color: var(--g360-text-soft);
+  font-size: 13px;
+}
+
+@media (max-width: 1180px) {
+  .records-main { padding: 26px 24px 48px; }
+}
+
+@media (max-width: 760px) {
+  .records-main { padding: 20px 16px 40px; gap: 18px; }
+  .records-head h1 { font-size: 25px; }
+  .records-head p { font-size: 14px; }
+  .records-actions { width: 100%; }
+  .records-actions .g360-btn { flex: 1 1 180px; }
+  .records-tabs { width: 100%; }
+  .records-tab { flex: 1; justify-content: center; padding: 0 10px; }
+  .records-panel { padding: 18px 16px; }
+  .records-row { grid-template-columns: 34px minmax(0, 1fr); }
+  .records-row-side { grid-column: 2; max-width: none; justify-content: flex-start; }
+  .records-row-actions { justify-content: flex-start; }
+  .records-upload-cta { padding: 16px; }
+  .records-shell .g360-dialog > header,
+  .records-shell .g360-dialog-body,
+  .records-shell .g360-dialog > footer { padding-left: 18px; padding-right: 18px; }
+}

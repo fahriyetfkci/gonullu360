@@ -96,6 +96,11 @@ export const getDashboardStats = async (year = 2026) => {
   return response.data;
 };
 
+export const getProvinceDashboard = async (year) => {
+  const response = await axios.get(`${API_URL}/dashboard/province${year ? `?year=${year}` : ''}`);
+  return response.data;
+};
+
 export const getVolunteers = async (params = {}) => {
   const query = new URLSearchParams(params).toString();
   const response = await axios.get(`${API_URL}/volunteers?${query}`);
@@ -150,6 +155,11 @@ export const getGroupedVolunteers = async (params = {}) => {
   return response.data;
 };
 
+export const getVolunteer = async (id) => {
+  const response = await axios.get(`${API_URL}/volunteers/${id}`);
+  return response.data;
+};
+
 export const addVolunteer = async (volunteer) => {
   const response = await axios.post(`${API_URL}/volunteers`, volunteer);
   return response.data;
@@ -190,6 +200,11 @@ export const markNotificationRead = async (id) => {
   return response.data;
 };
 
+export const markAllNotificationsRead = async () => {
+  const response = await axios.put(`${API_URL}/notifications/read-all`);
+  return response.data;
+};
+
 export const getVolunteerMapStats = async () => (
   await axios.get(`${API_URL}/volunteers/map`)
 ).data;
@@ -198,9 +213,14 @@ export const syncVolunteerMapStats = async () => (
   await axios.post(`${API_URL}/volunteers/map/sync`)
 ).data;
 
-export const setupMfa = async () => (await axios.post(`${API_URL}/auth/mfa/setup`)).data;
-export const enableMfa = async (code) => (await axios.post(`${API_URL}/auth/mfa/enable`, { code })).data;
-export const disableMfa = async (password) => (await axios.post(`${API_URL}/auth/mfa/disable`, { password })).data;
+export const setupMfa = async () => (await axios.post(`${API_URL}/auth/mfa/setup`, null, { headers: csrfHeader() })).data;
+export const enableMfa = async (code) => (await axios.post(`${API_URL}/auth/mfa/enable`, { code }, { headers: csrfHeader() })).data;
+export const disableMfa = async (password) => (await axios.post(`${API_URL}/auth/mfa/disable`, { password }, { headers: csrfHeader() })).data;
+
+export const createApplication = async (payload) => {
+  const response = await axios.post(`${API_URL}/applications`, payload);
+  return response.data;
+};
 
 export const getApplication = async (id) => {
   const response = await axios.get(`${API_URL}/applications/${id}`);
@@ -219,6 +239,16 @@ export const getVolunteerProfile = async (id) => {
 
 export const updateVolunteerProfile = async (id, profile) => {
   const response = await axios.put(`${API_URL}/volunteers/${id}/profile`, profile);
+  return response.data;
+};
+
+export const addVolunteerEducation = async (id, education) => {
+  const response = await axios.post(`${API_URL}/volunteers/${id}/educations`, education);
+  return response.data;
+};
+
+export const deleteVolunteerEducation = async (id, educationId) => {
+  const response = await axios.delete(`${API_URL}/volunteers/${id}/educations/${educationId}`);
   return response.data;
 };
 
@@ -261,7 +291,7 @@ export const saveEventNotes = async (id, notes) => (
 
 export const setEventTaskCompleted = async (eventId, taskId, completed) => (
   await axios.patch(`${API_URL}/events/${eventId}/tasks/${taskId}`, { completed })
-).data;
+).data.data;
 
 export const getEventReport = async eventId => (
   await axios.get(`${API_URL}/events/${eventId}/report`)
@@ -273,13 +303,47 @@ export const saveEventReport = async (eventId, report) => (
 
 export const getAccountProfile = async () => (await axios.get(`${API_URL}/account/profile`)).data;
 export const updateAccountProfile = async profile => (await axios.put(`${API_URL}/account/profile`, profile)).data;
+export const changeAccountPassword = async ({ currentPassword, newPassword }) => (await axios.put(`${API_URL}/account/password`, { currentPassword, newPassword })).data;
 export const getAccountUsers = async () => (await axios.get(`${API_URL}/account/users`)).data;
+export const getAccountActivity = async () => (await axios.get(`${API_URL}/account/activity`)).data;
+
+export const getVolunteerGroups = async () => (await axios.get(`${API_URL}/volunteer-groups`)).data.groups;
+export const createVolunteerGroup = async (group) => (await axios.post(`${API_URL}/volunteer-groups`, group)).data;
+export const deleteVolunteerGroup = async (id) => (await axios.delete(`${API_URL}/volunteer-groups/${id}`)).data;
+export const getVolunteerGroupMembers = async (id) => (await axios.get(`${API_URL}/volunteer-groups/${id}/members`)).data.members;
+export const addVolunteerGroupMembers = async (id, volunteerIds) => (await axios.post(`${API_URL}/volunteer-groups/${id}/members`, { volunteerIds })).data;
+export const removeVolunteerGroupMember = async (id, volunteerId) => (await axios.delete(`${API_URL}/volunteer-groups/${id}/members/${volunteerId}`)).data;
 
 export const getEventManagementOptions = async () => (await axios.get(`${API_URL}/events/options`)).data.data;
 export const getManagedEvents = async (params = {}) => (await axios.get(`${API_URL}/events`, { params })).data.data;
 export const getEventOverview = async () => (await axios.get(`${API_URL}/events/overview`)).data.data;
 export const createEventGroup = async group => (await axios.post(`${API_URL}/events/groups`, group)).data.data;
 export const createFullManagedEvent = async event => (await axios.post(`${API_URL}/events`, event)).data.data;
+export const updateManagedEvent = async (id, event) => (await axios.put(`${API_URL}/events/${id}`, event)).data.data;
+export const setEventParticipantAttendance = async (eventId, participantId, attended) => (
+  await axios.patch(`${API_URL}/events/${eventId}/participants/${participantId}/attendance`, { attended })
+).data.data;
+export const setEventParticipantHours = async (eventId, participantId, attendanceHours) => (
+  await axios.patch(`${API_URL}/events/${eventId}/participants/${participantId}/hours`, { attendanceHours })
+).data.data;
+export const addEventParticipant = async (eventId, volunteerId) => (
+  await axios.post(`${API_URL}/events/${eventId}/participants`, { volunteerId })
+).data.data;
+export const removeEventParticipant = async (eventId, participantId) => (
+  await axios.delete(`${API_URL}/events/${eventId}/participants/${participantId}`)
+).data;
+export const setEventParticipantsAttendance = async (eventId, participantIds, attended) => (
+  await axios.patch(`${API_URL}/events/${eventId}/participants/attendance`, { participantIds, attended })
+).data.data;
+export const createEventTask = async (eventId, title) => (
+  await axios.post(`${API_URL}/events/${eventId}/tasks`, { title })
+).data.data;
+export const updateEventTask = async (eventId, taskId, patch) => (
+  await axios.put(`${API_URL}/events/${eventId}/tasks/${taskId}`, patch)
+).data.data;
+export const deleteEventTask = async (eventId, taskId) => (
+  await axios.delete(`${API_URL}/events/${eventId}/tasks/${taskId}`)
+).data;
 export const uploadEventPoster = async file => {
   const formData = new FormData();
   formData.append('poster', file);
@@ -303,6 +367,7 @@ export const getReportTasksApi = async () => (await axios.get(`${API_URL}/data-e
 export const createReportTaskApi = async task => (await axios.post(`${API_URL}/data-entry/report-tasks`, task)).data;
 export const updateReportTaskApi = async (id, patch) => (await axios.patch(`${API_URL}/data-entry/report-tasks/${id}`, patch)).data;
 export const deleteReportTaskApi = async id => (await axios.delete(`${API_URL}/data-entry/report-tasks/${id}`)).data;
+export const getDataEntryProvincesApi = async () => (await axios.get(`${API_URL}/data-entry/provinces`)).data.provinces;
 
 // ---------------- Bildirim ve İletişim ----------------
 export const getMessagesApi = async () => (await axios.get(`${API_URL}/messages`)).data.messages;

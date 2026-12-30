@@ -62,6 +62,7 @@ function setCache(key, updater) {
 // status: "pending" (onay bekliyor) | "approved" (onaylandı) | "rejected"
 const UPLOADS = "data-uploads";
 export const getDataUploads = () => read(UPLOADS, getDataUploadsApi);
+export const loadDataUploads = () => refresh(UPLOADS, getDataUploadsApi);
 export const getDataUploadWithRows = (id) => getDataUploadDetail(id);
 export async function addDataUpload(file) {
   const upload = await uploadDataFile(file);
@@ -81,6 +82,7 @@ export async function removeDataUpload(id) {
 // status: "todo" (girilecek) | "pending" (onay bekliyor) | "approved" (onaylandı)
 const TASKS = "report-tasks";
 export const getReportTasks = () => read(TASKS, getReportTasksApi);
+export const loadReportTasks = () => refresh(TASKS, getReportTasksApi);
 export async function addReportTask(task) {
   const created = await createReportTaskApi(task);
   setCache(TASKS, (items) => [...items, created]);

@@ -9,6 +9,40 @@
     <link rel="apple-touch-icon" href="/logo192.png" />
     <link rel="manifest" href="/manifest.json" />
     <title>Gönüllü 360</title>
+    <script>
+      (function () {
+        var root = document.documentElement;
+        var supportedRoutes = function (hash) {
+          var route = String(hash || '').replace(/^#/, '');
+          if (
+            route === '' ||
+            route === 'dashboard' ||
+            route === 'volunteers' ||
+            route === 'applications' ||
+            route === 'events' ||
+            route === 'data-entry/records' ||
+            route === 'security' ||
+            route === 'settings' ||
+            route === 'settings/profile-edit' ||
+            route === 'settings/notifications'
+          ) return true;
+          if (route.indexOf('profile') === 0) return true;
+          if (/^application\/\d+$/.test(route)) return true;
+          if (/^events\/\d+$/.test(route)) return true;
+          return false;
+        };
+        try {
+          var stored = String(localStorage.getItem('gonullu360.theme') || 'light').trim().toLowerCase();
+          var auth = JSON.parse(localStorage.getItem('authUser') || 'null');
+          var role = String((auth && auth.role) || '').trim().toUpperCase();
+          var isIl = role === 'IL_SORUMLUSU' || role === 'İL SORUMLUSU';
+          var effective = stored === 'dark' && isIl && supportedRoutes(window.location.hash) ? 'dark' : 'light';
+          root.setAttribute('data-theme', effective);
+        } catch (error) {
+          root.setAttribute('data-theme', 'light');
+        }
+      })();
+    </script>
   </head>
   <body>
     <noscript>Bu uygulamayı kullanabilmek için JavaScript'i etkinleştirmelisiniz.</noscript>

@@ -3,6 +3,7 @@ import { hashPassword } from '../security/password';
 import { config } from '../config';
 import prisma from './prisma';
 import { Role } from '@prisma/client';
+import { resolveProvinceIdFromList } from '../utils/provinceMapping';
 
 if (config.appMode === 'production') {
   throw new Error('Güvenlik nedeniyle production ortamında demo seed çalıştırılamaz.');
@@ -230,6 +231,7 @@ async function main() {
     })),
   });
 
+  const activeProvinces = await prisma.province.findMany({ where: { isActive: true }, select: { id: true, name: true } });
   await prisma.application.createMany({
     data: Array.from({ length: 50 }, (_, index) => {
       const gender = faker.helpers.arrayElement(genders);
@@ -239,6 +241,7 @@ async function main() {
         organizationId: organization.id,
         name,
         city,
+        provinceId: resolveProvinceIdFromList(activeProvinces, city),
         gender,
         age: faker.number.int({ min: 18, max: 40 }),
         education: faker.helpers.arrayElement(educationLevels),

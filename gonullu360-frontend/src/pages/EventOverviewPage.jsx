@@ -1,235 +1,263 @@
-import { useEffect, useMemo, useState } from 'react';
-import Navbar from '../components/Navbar';
-import Sidebar from '../components/Sidebar';
-import { getEventOverview, getManagedEvents } from '../services/api';
+import { useEffect, useState } from 'react';
+import EventStkLayout from '../components/EventStkLayout';
+import MenuIcon from '../components/MenuIcon';
+import { getManagedEvents, getStoredUser } from '../services/api';
 import './EventOverviewPage.css';
 
-const dateFormatter = new Intl.DateTimeFormat('tr-TR', { day: '2-digit', month: 'long', year: 'numeric' });
-const shortDateFormatter = new Intl.DateTimeFormat('tr-TR', { day: '2-digit', month: 'short' });
-const timeFormatter = new Intl.DateTimeFormat('tr-TR', { hour: '2-digit', minute: '2-digit' });
-const monthFormatter = new Intl.DateTimeFormat('tr-TR', { month: 'long', year: 'numeric' });
-const weekDays = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
+const PAGE_SIZE = 10;
 
-const HISTORY_PAGE_SIZE = 4;
+const STATUS_LABELS = {
+  SCHEDULED: 'Planlandı',
+  COMPLETED: 'Tamamlandı',
+  CANCELLED: 'İptal edildi',
+  ARCHIVED: 'Arşivlendi',
+};
 
-function eventDate(event) {
-  return new Date(event.startsAt || event.date);
+const FILTERS = [
+  ['', 'Tümü'],
+  ['SCHEDULED', 'Planlanan'],
+  ['COMPLETED', 'Tamamlanan'],
+  ['CANCELLED', 'İptal edilen'],
+];
+
+const STATS = [
+  { key: '', label: 'Toplam etkinlik', icon: 'calendar' },
+  { key: 'SCHEDULED', label: 'Planlanan', icon: 'activity', tone: 'warning' },
+  { key: 'COMPLETED', label: 'Tamamlanan', icon: 'clipboard', tone: 'success' },
+  { key: 'CANCELLED', label: 'İptal edilen', icon: 'close' },
+];
+
+function dateParts(event) {
+  const timeZone = event.timezone || 'Europe/Istanbul';
+  const startValue = event.startsAt || event.date;
+  const start = new Date(startValue);
+  const endValue = event.endsAt || event.startsAt || event.date;
+  const end = new Date(endValue);
+  if (Number.isNaN(start.getTime())) {
+    return { day: '—', month: '', date: String(event.date || '—'), hours: event.time || '' };
+  }
+  const format = (date, options) => date.toLocaleString('tr-TR', { timeZone, ...options });
+  const timeOptions = { hour: '2-digit', minute: '2-digit' };
+  const sameDay = format(start, { day: 'numeric', month: 'numeric', year: 'numeric' }) === format(end, { day: 'numeric', month: 'numeric', year: 'numeric' });
+  return {
+    day: format(start, { day: 'numeric' }),
+    month: format(start, { month: 'short' }),
+    date: format(start, { day: 'numeric', month: 'long', year: 'numeric' }),
+    hours: Number.isNaN(end.getTime())
+      ? format(start, timeOptions)
+      : `${format(start, timeOptions)} – ${format(end, timeOptions)}${sameDay ? '' : ` (${format(end, { day: 'numeric', month: 'short' })})`}`,
+  };
 }
 
-function isPastEvent(event, now) {
-  const end = new Date(event.endsAt || event.startsAt || event.date);
-  return event.status === 'COMPLETED' || end < now;
-}
-
-function ParticipationRing({ distribution }) {
-  const paintedRatio = 0.72;
-  const gap = (100 - (100 * paintedRatio)) / 3;
-  const segments = [
-    { value: Math.min(100, Math.abs(distribution.comparedToPreviousMonth.percentage)), color: '#00c99a' },
-    { value: distribution.continuing.percentage, color: '#7668e8' },
-    { value: distribution.notContinuing.percentage, color: '#1689ef' },
-  ];
-  let offset = 2;
-  return <svg className="participation-ring-graphic" viewBox="0 0 120 120" role="img" aria-label="Aylık gönüllü katılım dağılımı">
-    <circle className="ring-track" cx="60" cy="60" r="48" pathLength="100" />
-    {segments.map((segment, index) => {
-      const startOffset = offset;
-      const arcLength = segment.value * paintedRatio;
-      offset += arcLength + gap;
-      return <circle
-        key={segment.color}
-        className="ring-segment"
-        cx="60"
-        cy="60"
-        r="48"
-        pathLength="100"
-        stroke={segment.color}
-        strokeDasharray={`${arcLength} 100`}
-        strokeDashoffset={-startOffset}
-        data-segment={index}
-      />;
-    })}
-  </svg>;
-}
+const errorText = (error) => error?.response?.data?.error?.message
+  || error?.response?.data?.error
+  || 'Etkinlikler yüklenemedi.';
 
 export default function EventOverviewPage() {
-  const [events, setEvents] = useState([]);
-  const [overview, setOverview] = useState(null);
-  const [status, setStatus] = useState('loading');
+  const normalizedRole = String(getStoredUser()?.role || '').trim().toUpperCase();
+  const isProvinceManager = ['IL_SORUMLUSU', 'İL SORUMLUSU'].includes(normalizedRole);
+  const isAdmin = ['ADMIN', 'YÖNETİCİ'].includes(normalizedRole);
+  // Yeni etkinlik yalnızca yönetici ve il sorumlusu tarafından oluşturulabilir.
+  const canCreateEvent = isAdmin || isProvinceManager;
+
+  const [data, setData] = useState(null);
+  const [counts, setCounts] = useState({});
+  const [query, setQuery] = useState('');
+  const [search, setSearch] = useState('');
+  const [status, setStatus] = useState('');
+  const [page, setPage] = useState(1);
   const [error, setError] = useState('');
-  const [calendarDate, setCalendarDate] = useState(() => new Date());
-  const [historyPage, setHistoryPage] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [reloadKey, setReloadKey] = useState(0);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setSearch(query.trim());
+      setPage(1);
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [query]);
 
   useEffect(() => {
     let active = true;
-    Promise.all([getManagedEvents({ page: 1, limit: 100 }), getEventOverview()])
-      .then(([result, overviewResult]) => {
+    setLoading(true);
+    setError('');
+    getManagedEvents({ page, limit: PAGE_SIZE, ...(status ? { status } : {}), ...(search ? { search } : {}) })
+      .then((result) => {
         if (!active) return;
-        setEvents(result?.items || []);
-        setOverview(overviewResult);
-        setStatus('ready');
+        setData(result || { items: [], pagination: { total: 0, page: 1, limit: PAGE_SIZE } });
       })
-      .catch(requestError => {
+      .catch((requestError) => {
         if (!active) return;
-        setError(requestError.response?.data?.error?.message || requestError.response?.data?.error || 'Etkinlikler yüklenemedi.');
-        setStatus('error');
+        setData(null);
+        setError(errorText(requestError));
+      })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [page, status, search, reloadKey]);
+
+  // Özet kartları aktif arama/filtreden etkilenmez; her durumun toplamı ayrı sorulur.
+  useEffect(() => {
+    let active = true;
+    Promise.all(STATS.map(({ key }) => getManagedEvents({ page: 1, limit: 1, ...(key ? { status: key } : {}) })
+      .then(result => Number(result?.pagination?.total || 0))
+      .catch(() => null)))
+      .then((results) => {
+        if (!active) return;
+        setCounts(Object.fromEntries(STATS.map((item, index) => [item.key, results[index]])));
       });
     return () => { active = false; };
-  }, []);
+  }, [reloadKey]);
 
-  const summary = useMemo(() => {
-    const now = new Date();
-    const past = events.filter(event => isPastEvent(event, now)).sort((a, b) => eventDate(b) - eventDate(a));
-    const upcoming = events.filter(event => !isPastEvent(event, now) && event.status === 'SCHEDULED').sort((a, b) => eventDate(a) - eventDate(b));
-    const participants = events.reduce((total, event) => total + Number(event.participantCount || 0), 0);
-    const capacity = events.reduce((total, event) => total + Number(event.capacity || 0), 0);
-    const participationRate = capacity ? Math.min(100, Math.round((participants / capacity) * 100)) : 0;
-    return { past, upcoming, participants, participationRate };
-  }, [events]);
+  const items = Array.isArray(data?.items) ? data.items : [];
+  const total = Number(data?.pagination?.total || 0);
+  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const filtered = Boolean(search || status);
 
-  const participationDistribution = overview?.participationDistribution || {
-    comparedToPreviousMonth: { count: 0, percentage: 0 },
-    continuing: { count: 0, percentage: 0 },
-    notContinuing: { count: 0, percentage: 0 },
-  };
+  useEffect(() => {
+    if (data && page > pageCount) setPage(pageCount);
+  }, [data, page, pageCount]);
 
-  const historyPageCount = Math.max(1, Math.ceil(summary.past.length / HISTORY_PAGE_SIZE));
-  const currentHistoryPage = Math.min(historyPage, historyPageCount);
-  const paginatedPastEvents = summary.past.slice(
-    (currentHistoryPage - 1) * HISTORY_PAGE_SIZE,
-    currentHistoryPage * HISTORY_PAGE_SIZE,
-  );
+  const openDetail = (id) => { window.location.hash = `events/${id}`; };
 
-  const calendarDays = useMemo(() => {
-    const year = calendarDate.getFullYear();
-    const month = calendarDate.getMonth();
-    const leadingDays = (new Date(year, month, 1).getDay() + 6) % 7;
-    const daysInMonth = new Date(year, month + 1, 0).getDate();
-    const previousMonthDays = new Date(year, month, 0).getDate();
-    const cells = [];
-    for (let index = leadingDays - 1; index >= 0; index -= 1) cells.push({ day: previousMonthDays - index, muted: true, key: `previous-${index}` });
-    for (let day = 1; day <= daysInMonth; day += 1) {
-      const dayEvents = events.filter(event => {
-        const date = eventDate(event);
-        return date.getFullYear() === year && date.getMonth() === month && date.getDate() === day;
-      });
-      cells.push({ day, events: dayEvents, key: `current-${day}` });
-    }
-    let nextDay = 1;
-    while (cells.length < 42) cells.push({ day: nextDay, muted: true, key: `next-${nextDay++}` });
-    return cells;
-  }, [calendarDate, events]);
-
-  const openDetail = id => { window.location.hash = `events/${id}`; };
-
-  return <div className="event-overview-shell">
-    <Sidebar />
-    <div className="event-overview-content">
-      <Navbar />
-      <main className="event-overview-main">
-        <div className="event-overview-heading">
-          <div><span>ETKİNLİK YÖNETİMİ</span><h1>Etkinlikler</h1></div>
+  return <EventStkLayout>
+        <div className="stk-page-head">
+          <div>
+            <h2>Etkinlik Yönetimi</h2>
+            <p>Etkinlikleri planlayın, durumlarını ve katılımcılarını takip edin</p>
+          </div>
+          {canCreateEvent && (
+            <button type="button" className="stk-btn" onClick={() => { window.location.hash = 'events/new'; }}>
+              <MenuIcon name="calendar" size={17} /> Yeni etkinlik
+            </button>
+          )}
         </div>
 
-        {status === 'loading' && <div className="event-overview-state" role="status">Etkinlikler yükleniyor…</div>}
-        {status === 'error' && <div className="event-overview-state error" role="alert">{error}</div>}
-
-        {status === 'ready' && <>
-          <section className="event-summary-cards" aria-label="Etkinlik özeti">
-            <article className="event-create-card" onClick={() => { window.location.hash = 'events/new'; }}>
-              <span>✓</span><strong>Yeni Etkinlik Oluştur</strong>
-            </article>
-            <article><span>↗</span><div><small>Toplam Etkinlik</small><strong>{overview?.totalEvents ?? events.length}</strong></div></article>
-            <article><span>↗</span><div><small>Aktif Gönüllü</small><strong>{overview?.activeVolunteers ?? 0}</strong></div></article>
-            <article><span>↗</span><div><small>Gönüllü Aktif Katılımı</small><strong>%{overview?.activeVolunteerParticipationRate ?? 0}</strong></div></article>
-          </section>
-
-          <section className="event-overview-panels">
-            <article className="event-overview-card participation-card">
-              <h2>Katılım Oranı</h2>
-              <div className="participation-content">
-                <ParticipationRing distribution={participationDistribution} />
-                <div className="participation-legend">
-                  <span><i className={participationDistribution.comparedToPreviousMonth.direction === 'down' ? 'down' : 'up'}>{participationDistribution.comparedToPreviousMonth.direction === 'down' ? '↓' : participationDistribution.comparedToPreviousMonth.direction === 'steady' ? '→' : '↑'}</i><small>Geçen aya göre</small><strong>%{Math.abs(participationDistribution.comparedToPreviousMonth.percentage)}</strong></span>
-                  <span><i className="steady">↑</i><small>Devam eden</small><strong>%{participationDistribution.continuing.percentage}</strong></span>
-                  <span><i className="down">↓</i><small>Devam etmeyen</small><strong>%{participationDistribution.notContinuing.percentage}</strong></span>
-                </div>
+        <section className="stk-stats ev-stats" aria-label="Etkinlik özeti">
+          {STATS.map(item => (
+            <div className="stk-stat" key={item.key || 'all'}>
+              <span className={`stk-stat__icon${item.tone ? ` stk-stat__icon--${item.tone}` : ''}`}><MenuIcon name={item.icon} size={20} /></span>
+              <div>
+                <small>{item.label}</small>
+                <strong>{counts[item.key] ?? '—'}</strong>
               </div>
-            </article>
+            </div>
+          ))}
+        </section>
 
-            <article className="event-overview-card calendar-card">
-              <div className="calendar-heading">
-                <h2>{monthFormatter.format(calendarDate)}</h2>
-                <div>
-                  <button type="button" aria-label="Önceki ay" onClick={() => setCalendarDate(date => new Date(date.getFullYear(), date.getMonth() - 1, 1))}>‹</button>
-                  <button type="button" aria-label="Sonraki ay" onClick={() => setCalendarDate(date => new Date(date.getFullYear(), date.getMonth() + 1, 1))}>›</button>
-                </div>
-              </div>
-              <div className="event-overview-calendar">
-                {weekDays.map(day => <span className="weekday" key={day}>{day}</span>)}
-                {calendarDays.map(cell => <button type="button" className={`${cell.muted ? 'muted' : ''} ${cell.events?.length ? 'has-event' : ''}`} key={cell.key} onClick={() => cell.events?.[0] && openDetail(cell.events[0].id)} disabled={!cell.events?.length}>
-                  <b>{cell.day}</b>
-                  {cell.events?.length ? <span>{cell.events.slice(0, 3).map(event => <i key={event.id} style={{ background: event.groups?.[0]?.color || '#00ad87' }} />)}</span> : null}
-                </button>)}
-              </div>
-            </article>
+        <section className="stk-card">
+          <div className="stk-card__head">
+            <div>
+              <h3>Kayıtlı Etkinlikler</h3>
+              <p>Katılımcıları görmek için etkinlik adına tıklayın</p>
+            </div>
+          </div>
 
-            <article className="event-overview-card upcoming-card">
-              <h2>Yaklaşan Etkinlikler</h2>
-              <div className="upcoming-list">
-                {summary.upcoming.slice(0, 4).map((event, index) => <button type="button" key={event.id} onClick={() => openDetail(event.id)}>
-                  <i style={{ background: event.groups?.[0]?.color || ['#ff385c', '#1689ef', '#f3a000', '#00ad87'][index % 4] }} />
-                  <span>
-                    <small>{shortDateFormatter.format(eventDate(event))} · {timeFormatter.format(eventDate(event))}</small>
-                    <strong>{event.name}</strong>
-                    <em>{event.address || 'Online etkinlik'}</em>
-                    <mark style={{ color: event.groups?.[0]?.color || '#00ad87' }}>{event.groups?.[0]?.name || event.groupName || 'Genel'}</mark>
-                  </span>
-                </button>)}
-                {!summary.upcoming.length && <p>Yaklaşan etkinlik bulunmuyor.</p>}
-              </div>
-            </article>
-          </section>
+          <div className="ev-toolbar">
+            <label className="ev-search">
+              <MenuIcon name="search" size={17} />
+              <span className="stk-sr">Etkinlik ara</span>
+              <input
+                type="search"
+                value={query}
+                onChange={event => { setQuery(event.target.value); setPage(1); }}
+                placeholder="Etkinlik adı ile ara"
+                aria-label="Etkinlik ara"
+              />
+            </label>
+            <div className="ev-filters" role="group" aria-label="Duruma göre filtrele">
+              {FILTERS.map(([key, label]) => (
+                <button
+                  type="button"
+                  key={key || 'all'}
+                  aria-pressed={status === key}
+                  className={status === key ? 'is-active' : ''}
+                  onClick={() => { setStatus(key); setPage(1); }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
 
-          <section className="event-overview-bottom">
-          <div className="event-history-card">
-            <div className="event-history-heading"><div><h2>Geçmiş Etkinlikler</h2><p>{summary.past.length} etkinlik gerçekleştirildi</p></div></div>
-            <div className="event-history-table-wrap">
-              <table>
-                <thead><tr><th>Etkinlik Adı</th><th>Katılım</th><th>Grup</th><th>Tarih</th><th aria-label="İşlemler" /></tr></thead>
+          {error && (
+            <div role="alert" className="stk-alert">
+              <MenuIcon name="shield" size={18} />
+              <span>
+                {error}{' '}
+                <button type="button" className="ev-link" onClick={() => setReloadKey(value => value + 1)}>Tekrar dene</button>
+              </span>
+            </div>
+          )}
+
+          {!data && loading && !error && <p className="stk-empty" role="status">Etkinlikler yükleniyor...</p>}
+          {data && !loading && !error && items.length === 0 && (
+            <p className="stk-empty">
+              {filtered ? 'Aramanızla eşleşen etkinlik yok.' : 'Henüz etkinlik yok. “Yeni etkinlik” ile ilk etkinliğinizi ekleyin.'}
+            </p>
+          )}
+
+          {items.length > 0 && (
+            <div className={`stk-table-wrap${loading ? ' is-loading' : ''}`}>
+              <table className="stk-table ev-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Etkinlik</th>
+                    <th scope="col">Tarih ve saat</th>
+                    <th scope="col">Gruplar</th>
+                    <th scope="col">Kontenjan</th>
+                    <th scope="col">Durum</th>
+                  </tr>
+                </thead>
                 <tbody>
-                  {paginatedPastEvents.map(event => <tr key={event.id} onClick={() => openDetail(event.id)}>
-                    <td><strong>{event.name}</strong></td>
-                    <td>{event.participantCount || 0}</td>
-                    <td><span className="event-group-pill"><i style={{ background: event.groups?.[0]?.color || '#00ad87' }} />{event.groups?.[0]?.name || event.groupName || 'Genel'}</span></td>
-                    <td>{dateFormatter.format(eventDate(event))}</td>
-                    <td><button type="button" onClick={click => { click.stopPropagation(); openDetail(event.id); }} aria-label={`${event.name} detaylarını aç`}>Detayları Gör →</button></td>
-                  </tr>)}
+                  {items.map((event) => {
+                    const when = dateParts(event);
+                    const statusKey = String(event.status || 'SCHEDULED').toLowerCase();
+                    return (
+                      <tr key={event.id}>
+                        <td>
+                          <div className="ev-event">
+                            <span className="ev-date" aria-hidden="true"><strong>{when.day}</strong>{when.month}</span>
+                            <span>
+                              <button type="button" className="ev-name" onClick={() => openDetail(event.id)}>{event.name}</button>
+                              <small>{event.type === 'ONLINE' ? 'Online' : event.address || 'Fiziksel'}</small>
+                            </span>
+                          </div>
+                        </td>
+                        <td className="ev-when" data-label="Tarih">
+                          <span>{when.date}</span>
+                          <small>{when.hours}</small>
+                        </td>
+                        <td data-label="Gruplar">
+                          <div className="ev-tags">
+                            {(event.groups || []).length
+                              ? event.groups.map(group => (
+                                <span key={group.id}><i style={{ background: group.color || 'var(--g360-brand)' }} aria-hidden="true" />{group.name}</span>
+                              ))
+                              : '—'}
+                          </div>
+                        </td>
+                        <td data-label="Kontenjan">{event.capacity ? `${event.capacity} kişi` : 'Sınırsız'}</td>
+                        <td data-label="Durum">
+                          <span className={`stk-badge ev-status-badge ev-status--${statusKey}`}>
+                            {STATUS_LABELS[event.status] || event.status || '—'}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
-              {!summary.past.length && <div className="event-history-empty">Henüz geçmiş etkinlik bulunmuyor.</div>}
             </div>
-            {summary.past.length > HISTORY_PAGE_SIZE && <nav className="event-history-pagination" aria-label="Geçmiş etkinlik sayfaları">
-              <button type="button" className="pagination-arrow" onClick={() => setHistoryPage(page => Math.max(1, page - 1))} disabled={currentHistoryPage === 1} aria-label="Önceki sayfa">‹</button>
-              <div>
-                {Array.from({ length: historyPageCount }, (_, index) => index + 1).map(page => <button
-                  type="button"
-                  key={page}
-                  className={page === currentHistoryPage ? 'active' : ''}
-                  aria-current={page === currentHistoryPage ? 'page' : undefined}
-                  onClick={() => setHistoryPage(page)}
-                >{page}</button>)}
-              </div>
-              <button type="button" className="pagination-arrow" onClick={() => setHistoryPage(page => Math.min(historyPageCount, page + 1))} disabled={currentHistoryPage === historyPageCount} aria-label="Sonraki sayfa">›</button>
-            </nav>}
-          </div>
-          <aside className="event-tasks-card">
-            <h2>Genel Etkinlik Görevleri</h2>
-            {['Katılımcı listesini kontrol et', 'Etkinlik alanını hazırla', 'Gönüllü bilgilendirmesini yap', 'Etkinlik raporunu tamamla'].map(task => <label key={task}><input type="checkbox" /><span>{task}</span></label>)}
-          </aside>
-          </section>
-        </>}
-      </main>
-    </div>
-  </div>;
+          )}
+
+          {data && total > PAGE_SIZE && (
+            <div className="ev-pager">
+              <span>{total} etkinlik, sayfa {page} / {pageCount}</span>
+              <button type="button" className="stk-btn stk-btn--ghost" disabled={page <= 1 || loading} onClick={() => setPage(value => value - 1)}>Önceki</button>
+              <button type="button" className="stk-btn stk-btn--ghost" disabled={page >= pageCount || loading} onClick={() => setPage(value => value + 1)}>Sonraki</button>
+            </div>
+          )}
+        </section>
+  </EventStkLayout>;
 }

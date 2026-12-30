@@ -1,7 +1,38 @@
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
+
+function isSafeTestDatabaseUrl(value) {
+  if (!value) return false;
+  try {
+    const url = new URL(value);
+    const databaseName = url.pathname.replace(/^\//, '');
+    if (!databaseName) return false;
+    if (databaseName === 'gonullu360_province_dev' || databaseName === 'gonullu360') return false;
+    if (!/test/i.test(databaseName)) return false;
+    return ['localhost', '127.0.0.1'].includes(url.hostname);
+  } catch {
+    return false;
+  }
+}
+
+const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
+const ENABLED = isSafeTestDatabaseUrl(TEST_DATABASE_URL) && Boolean(process.env.TEST_MANAGER_EMAIL && process.env.TEST_MANAGER_PASSWORD);
+
+if (!ENABLED) {
+  test('API integration tests', {
+    skip: 'Güvenli izole TEST_DATABASE_URL ve TEST_MANAGER_EMAIL/TEST_MANAGER_PASSWORD tanımlı değil; demo veritabanında çalıştırılmaz.',
+  }, () => {});
+} else {
+  process.env.DATABASE_URL = TEST_DATABASE_URL;
+  process.env.NODE_ENV = 'test';
+  process.env.REDIS_URL = 'redis://127.0.0.1:6380/15';
+  process.env.RATE_LIMIT_MAX = '100000';
+  process.env.WRITE_RATE_LIMIT_MAX = '10000';
+
+const jwt = require('jsonwebtoken');
 const app = require('../dist/index').default;
 const prisma = require('../dist/db/prisma').default;
+const { config } = require('../dist/config');
 
 let server;
 let baseUrl;
@@ -9,6 +40,7 @@ let temporaryFormId;
 let managerToken;
 let temporaryEventId;
 let temporaryEventGroupId;
+const adminHeaders = { authorization: `Bearer ${jwt.sign({ id: 'api-test-admin', email: 'api-test-admin@test.local', role: 'ADMIN', organizationId: 'api-test-organization' }, config.jwtSecret, { expiresIn: '5m' })}` };
 const testManagerEmail = process.env.TEST_MANAGER_EMAIL;
 const testManagerPassword = process.env.TEST_MANAGER_PASSWORD;
 const hasTestManagerCredentials = Boolean(testManagerEmail && testManagerPassword);
@@ -139,7 +171,7 @@ test('OpenAPI belgesi yönetici API gruplarını içerir', async () => {
 });
 
 test('gönüllü haritası cevabı 81 il ve senkronizasyon durumuyla döner', async () => {
-  const response = await fetch(`${baseUrl}/volunteers/map`);
+  const response = await fetch(`${baseUrl}/volunteers/map`, { headers: adminHeaders });
   const body = await response.json();
   assert.equal(response.status, 200);
   assert.equal(body.cities.length, 81);
@@ -157,15 +189,15 @@ test('eğitim verisi manuel güncellemesi yönetici oturumu gerektirir', async (
 });
 
 test('dashboard geçersiz yılı reddeder', async () => {
-  const response = await fetch(`${baseUrl}/dashboard/stats?year=1800`);
+  const response = await fetch(`${baseUrl}/dashboard/stats?year=1800`, { headers: adminHeaders });
   assert.equal(response.status, 400);
 });
 
 test('gönüllü gruplama sıralamayı sayfalama öncesinde tüm kayıtlara uygular', async () => {
   const query = 'sortField=fullName&sortDirection=asc';
   const [pageResponse, expandedResponse] = await Promise.all([
-    fetch(`${baseUrl}/volunteers/grouped?page=1&limit=10&${query}`),
-    fetch(`${baseUrl}/volunteers/grouped?page=1&limit=100&${query}`),
+    fetch(`${baseUrl}/volunteers/grouped?page=1&limit=10&${query}`, { headers: adminHeaders }),
+    fetch(`${baseUrl}/volunteers/grouped?page=1&limit=100&${query}`, { headers: adminHeaders }),
   ]);
   const pageBody = await pageResponse.json();
   const expandedBody = await expandedResponse.json();
@@ -178,7 +210,7 @@ test('gönüllü gruplama sıralamayı sayfalama öncesinde tüm kayıtlara uygu
 });
 
 test('dashboard seçilen yıl aralığındaki her yılın yeni gönüllü sayısını üretir', async () => {
-  const response = await fetch(`${baseUrl}/dashboard/range?startYear=2010&endYear=2026`);
+  const response = await fetch(`${baseUrl}/dashboard/range?startYear=2010&endYear=2026`, { headers: adminHeaders });
   const body = await response.json();
   assert.equal(response.status, 200);
   assert.equal(body.data.length, 17);
@@ -306,3 +338,11 @@ test('bilinmeyen endpoint standart 404 döndürür', async () => {
   assert.equal(response.status, 404);
   assert.equal(body.error, 'Endpoint bulunamadı');
 });
+
+after(async () => {
+  const { redis, disconnectRedis } = require('../dist/db/redis');
+  if (!redis) return;
+  if (redis.status === 'ready') await disconnectRedis().catch(() => undefined);
+  else redis.disconnect();
+});
+}

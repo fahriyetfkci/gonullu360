@@ -60,7 +60,7 @@ function PhotoImage({ photo, style }) {
     getEventPhotoUrl(photo).then((value) => { if (active) setUrl(value); }).catch(() => { if (active) setFailed(true); });
     return () => { active = false; };
   }, [photo]);
-  const placeholder = { ...style, display: "flex", alignItems: "center", justifyContent: "center", color: "#9ca3af", fontSize: 12 };
+  const placeholder = { ...style, display: "flex", alignItems: "center", justifyContent: "center", color: "var(--g360-text-placeholder)", fontSize: 12 };
   if (failed) return <span style={placeholder}>Yüklenemedi</span>;
   if (!url) return <span style={placeholder}>…</span>;
   return <img src={url} alt={photo.name} style={style} />;
@@ -94,7 +94,7 @@ function PhotosDialog({ event, onClose }) {
   return (
     <G360Dialog wide eyebrow="ETKİNLİK FOTOĞRAFLARI" title={event.name} subtitle={`${photos.length} fotoğraf`} onClose={onClose}
       footer={<>
-        <span className="g360-feedback" style={{ color: "#b42318" }}>{error}</span>
+        <span className="g360-feedback" style={{ color: "var(--g360-danger-text)" }}>{error}</span>
         <input ref={inputRef} type="file" accept="image/*" multiple hidden onChange={(changeEvent) => upload(changeEvent.target.files)} />
         <button type="button" className="g360-btn g360-btn--primary" disabled={busy} onClick={() => inputRef.current?.click()}><MenuIcon name="upload" size={14} />{busy ? "Yükleniyor…" : "Fotoğraf yükle"}</button>
       </>}
@@ -123,7 +123,7 @@ function PhotosDialog({ event, onClose }) {
       ) : photos.length === 0 ? (
         <div
           className="g360-empty"
-          style={{ border: "1.5px dashed #d5dbe1", borderRadius: 12, cursor: "pointer" }}
+          style={{ border: "1.5px dashed var(--g360-dashed-border)", borderRadius: 12, cursor: "pointer" }}
           onClick={() => inputRef.current?.click()}
           onDragOver={(dragEvent) => dragEvent.preventDefault()}
           onDrop={(dropEvent) => { dropEvent.preventDefault(); upload(dropEvent.dataTransfer.files); }}
@@ -138,7 +138,7 @@ function PhotosDialog({ event, onClose }) {
         >
           {photos.map((photo) => (
             <button key={photo.id} type="button" onClick={() => setSelected(photo)} title={photo.name}
-              style={{ padding: 0, border: "1px solid #eef1f4", borderRadius: 10, overflow: "hidden", background: "#f5f6fa", cursor: "zoom-in", aspectRatio: "4 / 3" }}>
+              style={{ padding: 0, border: "1px solid var(--g360-neutral-soft)", borderRadius: 10, overflow: "hidden", background: "var(--g360-bg-page)", cursor: "zoom-in", aspectRatio: "4 / 3" }}>
               <PhotoImage photo={photo} style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
             </button>
           ))}
@@ -177,7 +177,7 @@ function StaffDialog({ event, onClose }) {
         <label className="g360-field">Telefon<input className="g360-input" value={form.phone} onChange={(changeEvent) => setForm({ ...form, phone: changeEvent.target.value })} placeholder="İsteğe bağlı" /></label>
         <button type="button" className="g360-btn g360-btn--primary" onClick={add}><MenuIcon name="plus" size={14} />Ekle</button>
       </div>
-      {error && <p style={{ color: "#b42318", fontSize: 12.5, margin: "8px 0 0" }}>{error}</p>}
+      {error && <p style={{ color: "var(--g360-danger-text)", fontSize: 12.5, margin: "8px 0 0" }}>{error}</p>}
 
       <div style={{ marginTop: 16 }}>
         {staff.length === 0 ? <div className="g360-empty">Bu etkinlik için henüz görevli atanmadı.</div> : staff.map((person) => (
@@ -194,7 +194,7 @@ function StaffDialog({ event, onClose }) {
 }
 
 /* ---------------- Harcamalar ---------------- */
-function ExpensesDialog({ event, onClose }) {
+export function ExpensesPanel({ event }) {
   const expenses = useEventExtras(event.id, "expenses");
   const [form, setForm] = useState({ description: "", category: EXPENSE_CATEGORIES[0], amount: "", date: today() });
   const [error, setError] = useState("");
@@ -214,8 +214,7 @@ function ExpensesDialog({ event, onClose }) {
     } catch (storeError) { setError(errorMessage(storeError, "Harcama eklenemedi.")); }
   };
 
-  return (
-    <G360Dialog wide eyebrow="ETKİNLİK HARCAMALARI" title={event.name} subtitle={`${expenses.length} kayıt`} onClose={onClose}>
+  return (<>
       <div className="g360-stat-grid">
         <div className="g360-stat"><small>Toplam harcama</small><strong>{currency.format(total)}</strong></div>
         <div className="g360-stat"><small>Katılımcı başına</small><strong>{currency.format(event.activeApplications ? total / event.activeApplications : 0)}</strong></div>
@@ -229,7 +228,7 @@ function ExpensesDialog({ event, onClose }) {
         <label className="g360-field">Tarih<input className="g360-input" type="date" value={form.date} onChange={(changeEvent) => setForm({ ...form, date: changeEvent.target.value })} /></label>
         <button type="button" className="g360-btn g360-btn--primary" onClick={add}><MenuIcon name="plus" size={14} />Ekle</button>
       </div>
-      {error && <p style={{ color: "#b42318", fontSize: 12.5, margin: "8px 0 0" }}>{error}</p>}
+      {error && <p style={{ color: "var(--g360-danger-text)", fontSize: 12.5, margin: "8px 0 0" }}>{error}</p>}
 
       <div className="g360-table-wrap" style={{ marginTop: 16 }}>
         {expenses.length === 0 ? <div className="g360-empty">Henüz harcama kaydı yok.</div> : (
@@ -250,8 +249,12 @@ function ExpensesDialog({ event, onClose }) {
           </table>
         )}
       </div>
-    </G360Dialog>
+    </>
   );
+}
+
+function ExpensesDialog({ event, onClose }) {
+  return <G360Dialog wide eyebrow="ETKİNLİK HARCAMALARI" title={event.name} subtitle="Harcama kayıtları" onClose={onClose}><ExpensesPanel event={event} /></G360Dialog>;
 }
 
 /* ---------------- Formlar ---------------- */

@@ -17,17 +17,17 @@
 
 .profile-note-header h3 {
   margin: 0;
-  color: #41464b;
+  color: var(--g360-text-note-title);
   font-size: 13px;
   font-weight: 700;
 }
 
 .profile-note-header button,
 .profile-note-actions button {
-  border: 1px solid #d9dfe3;
+  border: 1px solid var(--g360-note-btn-border);
   border-radius: 8px;
-  background: #fff;
-  color: #59636b;
+  background: var(--g360-surface);
+  color: var(--g360-text-note-btn);
   padding: 6px 10px;
   font-size: 12px;
   font-weight: 600;
@@ -36,19 +36,19 @@
 
 .profile-note-header button:hover,
 .profile-note-actions button:not(:disabled):hover {
-  border-color: #00b894;
-  color: #00a98f;
-  background: #f0faf8;
+  border-color: var(--g360-accent);
+  color: var(--g360-accent-dark);
+  background: var(--g360-hover-brand);
 }
 
 .profile-manager-note > .profile-note-content {
   box-sizing: border-box;
   min-height: 105px;
   padding: 14px 15px;
-  border: 1px solid #ddd;
+  border: 1px solid var(--g360-avatar-border);
   border-radius: 12px;
-  background: #fff;
-  color: #657078;
+  background: var(--g360-surface);
+  color: var(--g360-text-note);
   font-size: 12px;
   line-height: 1.55;
   white-space: pre-wrap;
@@ -67,17 +67,17 @@
   min-height: 120px;
   resize: vertical;
   padding: 12px;
-  border: 1px solid #d5dce0;
+  border: 1px solid var(--g360-note-input-border);
   border-radius: 12px;
-  background: #fff;
-  color: #4f5960;
+  background: var(--g360-surface);
+  color: var(--g360-text-note-input);
   line-height: 1.5;
   font: inherit;
 }
 
 .profile-note-editor textarea:focus {
-  border-color: #00b894;
-  outline: 3px solid rgba(0, 184, 148, .12);
+  border-color: var(--g360-accent);
+  outline: 3px solid var(--g360-focus-ring-accent);
 }
 
 .profile-note-actions {
@@ -88,27 +88,27 @@
 }
 
 .profile-note-actions button.primary {
-  border-color: #00b894;
-  background: #00b894;
-  color: #fff;
+  border-color: var(--g360-accent);
+  background: var(--g360-accent);
+  color: var(--g360-surface);
 }
 
 .profile-note-actions button.primary:hover {
-  border-color: #009f80;
-  background: #009f80;
-  color: #fff;
+  border-color: var(--g360-accent-hover-2);
+  background: var(--g360-accent-hover-2);
+  color: var(--g360-surface);
 }
 
 .profile-note-actions button.danger {
   margin-left: auto;
-  border-color: #e57373;
-  color: #d32f2f;
+  border-color: var(--g360-danger-4);
+  color: var(--g360-danger-2);
 }
 
 .profile-note-actions button.danger:hover {
-  border-color: #d32f2f;
-  background: #fff5f5;
-  color: #c62828;
+  border-color: var(--g360-danger-2);
+  background: var(--g360-danger-soft-5);
+  color: var(--g360-danger-3);
 }
 
 .profile-note-actions button:disabled {
@@ -118,7 +118,7 @@
 
 .profile-note-error {
   margin: 8px 0 0;
-  color: #d32f2f;
+  color: var(--g360-danger-2);
   font-size: 12px;
 }
 
@@ -129,7 +129,7 @@
   border: 0;
   border-radius: 0;
   background: transparent;
-  color: #8a9199;
+  color: var(--g360-text-note-meta);
   font-size: 10px;
   line-height: 1.4;
 }

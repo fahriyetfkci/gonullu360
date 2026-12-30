@@ -8,6 +8,7 @@ import { config } from '../config';
 import { authMiddleware, AuthRequest } from '../middleware/auth';
 import { createRateLimiter } from '../middleware/operations';
 import { createOtpAuthUrl, generateMfaSecret, verifyTotp } from '../security/totp';
+import { assertMfaEncryptionConfigured, decryptMfaSecret, encryptMfaSecret, isEncryptedMfaSecret } from '../security/mfaSecret';
 import { writeAudit } from '../services/audit';
 import { sendEmailVerification, sendPasswordResetCode } from '../services/email';
 import { hashPassword, isStrongPassword, needsPasswordRehash, verifyPassword } from '../security/password';
@@ -33,9 +34,9 @@ function clearSessionCookies(res: Response) {
   res.clearCookie(CSRF_COOKIE, { ...cookieOptions(false), maxAge: undefined });
 }
 
-type TokenUser = { id: string; email: string; role: Role; organizationId: string };
+type TokenUser = { id: string; email: string; role: Role; organizationId: string; provinceId?: number | null };
 const signAccessToken = (user: TokenUser) => jwt.sign(
-  { id: user.id, email: user.email, role: user.role, organizationId: user.organizationId },
+  { id: user.id, email: user.email, role: user.role, organizationId: user.organizationId, provinceId: user.provinceId ?? null },
   config.jwtSecret,
   { expiresIn: config.jwtExpiresIn as jwt.SignOptions['expiresIn'] },
 );
@@ -55,9 +56,11 @@ async function issueRefreshSession(userId: string, req: Request) {
   return { token, session };
 }
 
-const safeUser = (user: TokenUser & { name: string; isVerified: boolean; mfaEnabled: boolean }) => ({
+const safeUser = (user: TokenUser & { name: string; isVerified: boolean; mfaEnabled: boolean; province?: { name: string } | null }) => ({
   id: user.id,
   organizationId: user.organizationId,
+  provinceId: user.provinceId ?? null,
+  provinceName: user.province?.name ?? null,
   name: user.name,
   email: user.email,
   role: user.role,
@@ -74,7 +77,7 @@ router.post('/login',
   const password = String(req.body?.password || '');
   if (!email || !password || !organizationSlug) return res.status(400).json({ error: 'Organizasyon, e-posta ve şifre zorunludur' });
 
-  const user = await prisma.user.findFirst({ where: { email, organization: { slug: organizationSlug } }, include: { organization: true } });
+  const user = await prisma.user.findFirst({ where: { email, organization: { slug: organizationSlug } }, include: { organization: true, province: { select: { name: true } } } });
   if (!user) {
     await writeAudit(req, 'LOGIN_FAILED_UNKNOWN_USER', null, null, { email });
     return res.status(401).json({ error: 'Email veya şifre hatalı' });
@@ -95,22 +98,43 @@ router.post('/login',
   if (!user.isVerified) return res.status(403).json({ error: 'E-posta adresinizi doğrulamanız gerekiyor' });
 
   if (user.mfaEnabled) {
+    assertMfaEncryptionConfigured();
     const mfaCode = String(req.body?.mfaCode || '');
     const backupCode = String(req.body?.backupCode || '');
-    let mfaValid = Boolean(user.mfaSecret && verifyTotp(user.mfaSecret, mfaCode));
+    let mfaValid = false;
+    let legacySecretToUpgrade: string | null = user.mfaSecret && !isEncryptedMfaSecret(user.mfaSecret) ? user.mfaSecret : null;
+    if (user.mfaSecret && mfaCode) {
+      const decryptedSecret = decryptMfaSecret(user.mfaSecret);
+      mfaValid = verifyTotp(decryptedSecret, mfaCode);
+    }
     if (!mfaValid && backupCode && user.backupCodesHash) {
-      const hashes = JSON.parse(user.backupCodesHash) as string[];
+      let hashes: string[] = [];
+      try {
+        const parsed = JSON.parse(user.backupCodesHash) as unknown;
+        hashes = Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string') : [];
+      } catch {
+        hashes = [];
+      }
       const index = hashes.indexOf(backupHash(backupCode));
       if (index >= 0) {
-        hashes.splice(index, 1);
-        await prisma.user.update({ where: { id: user.id }, data: { backupCodesHash: JSON.stringify(hashes) } });
-        mfaValid = true;
+        const remaining = hashes.filter((_, hashIndex) => hashIndex !== index);
+        const swapped = await prisma.user.updateMany({
+          where: { id: user.id, mfaEnabled: true, backupCodesHash: user.backupCodesHash },
+          data: { backupCodesHash: JSON.stringify(remaining) },
+        });
+        mfaValid = swapped.count === 1;
       }
     }
     if (!mfaValid) {
       if (!mfaCode && !backupCode) return res.status(202).json({ mfaRequired: true, message: 'MFA kodu gereklidir' });
       await writeAudit(req, 'LOGIN_FAILED_MFA', user.id, user.organizationId);
       return res.status(401).json({ error: 'MFA kodu geçersiz', mfaRequired: true });
+    }
+    if (legacySecretToUpgrade) {
+      await prisma.user.updateMany({
+        where: { id: user.id, mfaSecret: legacySecretToUpgrade },
+        data: { mfaSecret: encryptMfaSecret(legacySecretToUpgrade) },
+      }).catch(() => undefined);
     }
   }
 
@@ -265,32 +289,80 @@ router.post('/logout-all', csrfProtect, authMiddleware, async (req: AuthRequest,
   return res.json({ message: 'Tüm cihazlardaki oturumlar kapatıldı' });
 });
 
+const MFA_RATE_WINDOW_MS = 15 * 60 * 1000;
+const mfaIpRateLimit = createRateLimiter(MFA_RATE_WINDOW_MS, 120, undefined, 'rl:mfa:ip:');
+const mfaUserRateLimit = createRateLimiter(
+  MFA_RATE_WINDOW_MS,
+  10,
+  req => `user:${(req as AuthRequest).user?.id || ipKeyGenerator(req.ip || 'unknown')}`,
+  'rl:mfa:user:',
+);
+const mfaGuard = [authMiddleware, mfaIpRateLimit, mfaUserRateLimit, csrfProtect];
+
 router.get('/me', authMiddleware, async (req: AuthRequest, res: Response) => {
-  const user = await prisma.user.findUnique({ where: { id: req.user!.id }, select: { id: true, organizationId: true, name: true, email: true, role: true, isVerified: true, mfaEnabled: true } });
+  const user = await prisma.user.findUnique({ where: { id: req.user!.id }, select: { id: true, organizationId: true, provinceId: true, province: { select: { name: true } }, name: true, email: true, role: true, isVerified: true, mfaEnabled: true } });
   if (!user) return res.status(404).json({ error: 'Kullanıcı bulunamadı' });
-  return res.json({ user });
+  return res.json({ user: { ...user, provinceName: user.province?.name ?? null, province: undefined } });
 });
 
-router.post('/mfa/setup', authMiddleware, async (req: AuthRequest, res: Response) => {
+router.post('/mfa/setup', ...mfaGuard, async (req: AuthRequest, res: Response) => {
   const user = await prisma.user.findUnique({ where: { id: req.user!.id } });
   if (!user) return res.status(404).json({ error: 'Kullanıcı bulunamadı' });
+  if (user.mfaEnabled) return res.status(409).json({ error: 'İki aşamalı doğrulama zaten etkin. Yeniden kurulum için önce kapatın.' });
   const secret = generateMfaSecret();
-  await prisma.user.update({ where: { id: user.id }, data: { mfaSecret: secret, mfaEnabled: false, backupCodesHash: null } });
+  const encryptedSecret = encryptMfaSecret(secret);
+  const updated = await prisma.user.updateMany({
+    where: {
+      id: user.id,
+      mfaEnabled: false,
+      mfaSecret: user.mfaSecret,
+      updatedAt: user.updatedAt,
+    },
+    data: {
+      mfaSecret: encryptedSecret,
+      mfaEnabled: false,
+      backupCodesHash: null,
+      updatedAt: new Date(),
+    },
+  });
+  if (updated.count === 0) {
+    return res.status(409).json({ error: 'İki aşamalı doğrulama durumu eşzamanlı olarak değişti. Lütfen tekrar deneyin.' });
+  }
   await writeAudit(req, 'MFA_SETUP_STARTED', user.id, user.organizationId);
   return res.json({ secret, otpAuthUrl: createOtpAuthUrl(secret, user.email) });
 });
 
-router.post('/mfa/enable', authMiddleware, async (req: AuthRequest, res: Response) => {
+router.post('/mfa/enable', ...mfaGuard, async (req: AuthRequest, res: Response) => {
   const user = await prisma.user.findUnique({ where: { id: req.user!.id } });
+  if (user?.mfaEnabled) return res.status(409).json({ error: 'İki aşamalı doğrulama zaten etkin.' });
   const code = String(req.body?.code || '');
-  if (!user?.mfaSecret || !verifyTotp(user.mfaSecret, code)) return res.status(400).json({ error: 'MFA kodu geçersiz' });
+  if (!user?.mfaSecret) return res.status(400).json({ error: 'MFA kodu geçersiz' });
+  const decryptedSecret = decryptMfaSecret(user.mfaSecret);
+  if (!verifyTotp(decryptedSecret, code)) return res.status(400).json({ error: 'MFA kodu geçersiz' });
+  const storedSecret = isEncryptedMfaSecret(user.mfaSecret) ? user.mfaSecret : encryptMfaSecret(decryptedSecret);
   const backupCodes = Array.from({ length: 8 }, () => crypto.randomBytes(5).toString('hex').toUpperCase());
-  await prisma.user.update({ where: { id: user.id }, data: { mfaEnabled: true, backupCodesHash: JSON.stringify(backupCodes.map(backupHash)) } });
+  const updated = await prisma.user.updateMany({
+    where: {
+      id: user.id,
+      mfaEnabled: false,
+      mfaSecret: user.mfaSecret,
+      updatedAt: user.updatedAt,
+    },
+    data: {
+      mfaEnabled: true,
+      mfaSecret: storedSecret,
+      backupCodesHash: JSON.stringify(backupCodes.map(backupHash)),
+      updatedAt: new Date(),
+    },
+  });
+  if (updated.count === 0) {
+    return res.status(409).json({ error: 'MFA etkinleştirilemedi; kurulum durumu eşzamanlı olarak değişti. Lütfen tekrar deneyin.' });
+  }
   await writeAudit(req, 'MFA_ENABLED', user.id, user.organizationId);
   return res.json({ message: 'MFA etkinleştirildi', backupCodes });
 });
 
-router.post('/mfa/disable', authMiddleware, async (req: AuthRequest, res: Response) => {
+router.post('/mfa/disable', ...mfaGuard, async (req: AuthRequest, res: Response) => {
   const user = await prisma.user.findUnique({ where: { id: req.user!.id } });
   if (!user || !await verifyPassword(user.password, String(req.body?.password || ''))) return res.status(401).json({ error: 'Şifre hatalı' });
   await prisma.user.update({ where: { id: user.id }, data: { mfaEnabled: false, mfaSecret: null, backupCodesHash: null } });

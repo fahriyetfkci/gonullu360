@@ -4,8 +4,8 @@
   justify-content: space-between;
   gap: 16px;
   padding: 18px 24px;
-  border-top: 1px solid #edf0f3;
-  color: #8a9199;
+  border-top: 1px solid var(--g360-border-row);
+  color: var(--g360-text-note-meta);
   font-size: 13px;
 }
 
@@ -19,19 +19,19 @@
   min-width: 34px;
   height: 34px;
   padding: 0 10px;
-  border: 1px solid #dfe3e8;
+  border: 1px solid var(--g360-border-input);
   border-radius: 8px;
-  background: #fff;
-  color: #59636b;
+  background: var(--g360-surface);
+  color: var(--g360-text-note-btn);
   cursor: pointer;
   font-weight: 600;
 }
 
 .pagination-controls button:hover:not(:disabled),
 .pagination-controls button.active {
-  border-color: #0bb36c;
-  background: #0bb36c;
-  color: #fff;
+  border-color: var(--g360-pagination-active);
+  background: var(--g360-pagination-active);
+  color: var(--g360-surface);
 }
 
 .pagination-controls button:disabled {
@@ -39,9 +39,14 @@
   opacity: .45;
 }
 
+.pagination-controls button:focus-visible {
+  outline: 2px solid var(--g360-pagination-active);
+  outline-offset: 2px;
+}
+
 .pagination-ellipsis {
   padding: 0 3px;
-  color: #9ba2a8;
+  color: var(--g360-pagination-ellipsis);
 }
 
 @media (max-width: 650px) {

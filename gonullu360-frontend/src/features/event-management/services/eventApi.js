@@ -1,4 +1,4 @@
-import { createEventGroup as saveGroup, createFullManagedEvent, getEventManagementOptions, uploadEventPoster as uploadPoster } from '../../../services/api';
+import { createEventGroup as saveGroup, createFullManagedEvent, getEventManagementOptions, updateManagedEvent, uploadEventPoster as uploadPoster } from '../../../services/api';
 
 export async function getEventOptions() {
   return getEventManagementOptions();
@@ -6,6 +6,10 @@ export async function getEventOptions() {
 
 export async function createEvent(payload) {
   return createFullManagedEvent(payload);
+}
+
+export async function updateEvent(id, payload) {
+  return updateManagedEvent(id, payload);
 }
 
 export async function createEventGroup(payload) {

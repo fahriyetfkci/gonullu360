@@ -1,5 +1,34 @@
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
+
+function isSafeTestDatabaseUrl(value) {
+  if (!value) return false;
+  try {
+    const url = new URL(value);
+    const databaseName = url.pathname.replace(/^\//, '');
+    if (!databaseName) return false;
+    if (databaseName === 'gonullu360_province_dev' || databaseName === 'gonullu360') return false;
+    if (!/test/i.test(databaseName)) return false;
+    return ['localhost', '127.0.0.1'].includes(url.hostname);
+  } catch {
+    return false;
+  }
+}
+
+const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
+const ENABLED = isSafeTestDatabaseUrl(TEST_DATABASE_URL);
+
+if (!ENABLED) {
+  test('Notifications integration tests', {
+    skip: 'Güvenli izole TEST_DATABASE_URL tanımlı değil (localhost + adında "test" geçen ayrı veritabanı gerekli). Demo veritabanında çalıştırılmaz.',
+  }, () => {});
+} else {
+  process.env.DATABASE_URL = TEST_DATABASE_URL;
+  process.env.NODE_ENV = 'test';
+  process.env.REDIS_URL = 'redis://127.0.0.1:6380/15';
+  process.env.RATE_LIMIT_MAX = '100000';
+  process.env.WRITE_RATE_LIMIT_MAX = '10000';
+
 const jwt = require('jsonwebtoken');
 const { PrismaClient } = require('@prisma/client');
 const app = require('../dist/index').default;
@@ -59,3 +88,11 @@ test('yöneticiler yalnızca kendi bildirimlerini görür ve günceller', async 
   const ownerRead = await fetch(`${baseUrl}/notifications/${notification.id}/read`, { method: 'PUT', headers: ownerHeaders });
   assert.equal(ownerRead.status, 200);
 });
+
+after(async () => {
+  const { redis, disconnectRedis } = require('../dist/db/redis');
+  if (!redis) return;
+  if (redis.status === 'ready') await disconnectRedis().catch(() => undefined);
+  else redis.disconnect();
+});
+}

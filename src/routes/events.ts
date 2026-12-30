@@ -1,27 +1,38 @@
 import { Router } from 'express';
 import multer from 'multer';
-import { create, createGroup, detail, getReport, latest, list, options, overview, remove, saveReport, update, updateNotes, updateTask, uploadPoster } from '../controllers/eventController';
-import { authMiddleware, requireManager } from '../middleware/auth';
+import { addParticipant, create, createGroup, createTask, deleteTask, detail, getReport, latest, list, options, overview, remove, removeParticipant, saveReport, update, updateNotes, updateParticipantAttendance, updateParticipantHours, updateParticipantsAttendance, updateTask, updateTaskDetails, uploadPoster } from '../controllers/eventController';
+import { authMiddleware, requireManager, requireProvinceStaff } from '../middleware/auth';
+import { provinceScope } from '../middleware/provinceScope';
 
 const router = Router();
-router.use(authMiddleware, requireManager);
+router.use(authMiddleware);
+router.use(provinceScope);
+
 const posterUpload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024, files: 1 },
   fileFilter: (_req, file, callback) => callback(null, ['image/png', 'image/jpeg'].includes(file.mimetype)),
 });
-router.get('/', list);
-router.get('/options', options);
-router.get('/overview', overview);
-router.post('/groups', createGroup);
-router.post('/', create);
-router.post('/poster', posterUpload.single('poster'), uploadPoster);
-router.get('/latest', latest);
-router.get('/:id', detail);
-router.put('/:id', update);
-router.delete('/:id', remove);
-router.get('/:id/report', getReport);
-router.put('/:id/report', saveReport);
-router.put('/:id/notes', updateNotes);
-router.patch('/:id/tasks/:taskId', updateTask);
+router.get('/', requireProvinceStaff, list);
+router.get('/options', requireManager, options);
+router.get('/overview', requireProvinceStaff, overview);
+router.post('/groups', requireManager, createGroup);
+router.post('/', requireProvinceStaff, create);
+router.post('/poster', requireManager, posterUpload.single('poster'), uploadPoster);
+router.get('/latest', requireProvinceStaff, latest);
+router.get('/:id', requireProvinceStaff, detail);
+router.put('/:id', requireProvinceStaff, update);
+router.delete('/:id', requireManager, remove);
+router.get('/:id/report', requireManager, getReport);
+router.put('/:id/report', requireManager, saveReport);
+router.put('/:id/notes', requireProvinceStaff, updateNotes);
+router.post('/:id/tasks', requireManager, createTask);
+router.put('/:id/tasks/:taskId', requireManager, updateTaskDetails);
+router.patch('/:id/tasks/:taskId', requireManager, updateTask);
+router.delete('/:id/tasks/:taskId', requireManager, deleteTask);
+router.post('/:id/participants', requireProvinceStaff, addParticipant);
+router.delete('/:id/participants/:participantId', requireProvinceStaff, removeParticipant);
+router.patch('/:id/participants/attendance', requireProvinceStaff, updateParticipantsAttendance);
+router.patch('/:id/participants/:participantId/attendance', requireProvinceStaff, updateParticipantAttendance);
+router.patch('/:id/participants/:participantId/hours', requireProvinceStaff, updateParticipantHours);
 export default router;

@@ -9,4 +9,8 @@ describe('yönetici rol kontrolü', () => {
   test('gönüllü rolünü yönetici olarak kabul etmez', () => {
     expect(isManager({ role: 'VOLUNTEER' })).toBe(false);
   });
+
+  test('il sorumlusu rolünü panele kabul eder', () => {
+    expect(isManager({ role: 'IL_SORUMLUSU' })).toBe(true);
+  });
 });

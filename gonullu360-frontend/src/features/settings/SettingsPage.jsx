@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import Sidebar from '../../components/Sidebar';
+import Sidebar, { normalizedPanelRole } from '../../components/Sidebar';
 import Navbar from '../../components/Navbar';
 import { useAuth } from '../auth/AuthProvider';
 import SettingsIcon from './SettingsIcon';
 import { getSettingsPanels } from './settingsPanels';
 import { getAccountProfile } from './profileApi';
+import { changeAccountPassword } from '../../services/api';
 import './SettingsPage.css';
 
 const profileEditUrl = '#settings/profile-edit';
@@ -14,9 +15,11 @@ export function SettingsShell({ title = 'Ayarlar', children }) {
     <div className="settings-layout">
       <Sidebar />
       <div className="settings-content">
-        <Navbar />
+        <header className="settings-header">
+          <h1>{title}</h1>
+          <Navbar />
+        </header>
         <main className="settings-main">
-          <h1 className="settings-title">{title}</h1>
           {children}
         </main>
       </div>
@@ -81,8 +84,65 @@ function ProfileCard() {
   );
 }
 
+const passwordRule = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^a-zA-Z\d]).{10,}$/;
+
+function errorMessage(error, fallback) {
+  const value = error?.response?.data?.error;
+  if (typeof value === 'string') return value;
+  if (value?.message) return value.message;
+  return fallback;
+}
+
+function PasswordChangeCard() {
+  const [form, setForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
+
+  const change = (event) => {
+    const { name, value } = event.target;
+    setForm(current => ({ ...current, [name]: value }));
+    setMessage('');
+  };
+
+  async function submit(event) {
+    event.preventDefault();
+    setError(''); setMessage('');
+    if (!form.currentPassword) return setError('Mevcut parolanızı girin.');
+    if (!passwordRule.test(form.newPassword)) return setError('Yeni parola en az 10 karakter olmalı; büyük harf, küçük harf, rakam ve özel karakter içermelidir.');
+    if (form.newPassword !== form.confirmPassword) return setError('Yeni parolalar eşleşmiyor.');
+    setSaving(true);
+    try {
+      const result = await changeAccountPassword({ currentPassword: form.currentPassword, newPassword: form.newPassword });
+      setForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
+      setMessage(result?.message || 'Parolanız güncellendi.');
+    } catch (requestError) {
+      setError(errorMessage(requestError, 'Parola güncellenemedi. Lütfen tekrar deneyin.'));
+    } finally { setSaving(false); }
+  }
+
+  return (
+    <section className="settings-general settings-password" aria-labelledby="password-settings-title">
+      <h2 id="password-settings-title">Parola Değiştir</h2>
+      <form className="settings-password-form" onSubmit={submit}>
+        <label htmlFor="current-password">Mevcut parola</label>
+        <input id="current-password" name="currentPassword" type="password" value={form.currentPassword} onChange={change} autoComplete="current-password" required />
+        <label htmlFor="new-password">Yeni parola</label>
+        <input id="new-password" name="newPassword" type="password" value={form.newPassword} onChange={change} autoComplete="new-password" required />
+        <p className="settings-password-hint">En az 10 karakter; büyük harf, küçük harf, rakam ve özel karakter içermelidir.</p>
+        <label htmlFor="confirm-password">Yeni parola (tekrar)</label>
+        <input id="confirm-password" name="confirmPassword" type="password" value={form.confirmPassword} onChange={change} autoComplete="new-password" required />
+        <button type="submit" className="settings-password-submit" disabled={saving}>{saving ? 'Güncelleniyor…' : 'Parolayı güncelle'}</button>
+      </form>
+      {error && <p className="settings-feedback error" role="alert">{error}</p>}
+      {message && <p className="settings-feedback success" role="status">{message}</p>}
+    </section>
+  );
+}
+
 export default function SettingsPage() {
   const { user } = useAuth();
+  const isProvinceManager = normalizedPanelRole(user?.role) === 'IL_SORUMLUSU';
   return (
     <SettingsShell>
       <div className="settings-grid">
@@ -101,10 +161,11 @@ export default function SettingsPage() {
                 <option value="en">English</option>
               </select>
             </div>
-            <a className="settings-row" href="#security"><SettingsIcon name="shield" /><span>Güvenlik &amp; Yedekleme</span></a>
+            <a className="settings-row" href="#security"><SettingsIcon name="shield" /><span>Güvenlik ve Yedekleme</span></a>
             <a className="settings-row" href="#settings/notifications"><SettingsIcon name="bell" /><span>Bildirim Ayarları</span></a>
-            <button className="settings-row" type="button"><SettingsIcon name="integration" /><span>API ve Entegrasyon Ayarları</span></button>
+            {!isProvinceManager && <button className="settings-row" type="button"><SettingsIcon name="integration" /><span>API ve Entegrasyon Ayarları</span></button>}
           </section>
+          {isProvinceManager && <PasswordChangeCard />}
           {getSettingsPanels(user).map(({ id, Component }) => <Component key={id} />)}
         </div>
         <ProfileCard />

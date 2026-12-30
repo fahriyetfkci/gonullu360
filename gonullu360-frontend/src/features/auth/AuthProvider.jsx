@@ -4,7 +4,7 @@ import { clearSession, getUser, login as loginRequest, logout as logoutRequest, 
 const AuthContext = createContext(null);
 export const isManager = user => {
   const role = String(user?.role || '').trim().toUpperCase();
-  return role === 'ADMIN' || role === 'YÖNETİCİ';
+  return role === 'ADMIN' || role === 'YÖNETİCİ' || role === 'IL_SORUMLUSU' || role === 'İL SORUMLUSU';
 };
 
 export function AuthProvider({ children }) {
@@ -15,7 +15,7 @@ export function AuthProvider({ children }) {
     let active = true;
     refreshSession().then(() => getUser()).then(result => {
       if (!active) return;
-      if (!isManager(result.user)) throw new Error('Yönetici yetkisi gerekli');
+      if (!isManager(result.user)) throw new Error('Panel yetkisi gerekli');
       localStorage.setItem('authUser', JSON.stringify(result.user));
       setUser(result.user); setStatus('authenticated');
     }).catch(() => {
@@ -32,7 +32,7 @@ export function AuthProvider({ children }) {
     if (result.mfaRequired) return result;
     if (!isManager(result.user)) {
       await logoutRequest();
-      throw new Error('Bu panele yalnızca yöneticiler giriş yapabilir.');
+      throw new Error('Bu panele yalnızca yetkili kullanıcılar giriş yapabilir.');
     }
     setUser(result.user); setStatus('authenticated');
     return result;

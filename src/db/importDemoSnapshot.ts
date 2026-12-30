@@ -4,6 +4,7 @@ import { Role } from '@prisma/client';
 import { config } from '../config';
 import prisma from './prisma';
 import { normalizeEducationLevel } from '../utils/education';
+import { resolveProvinceIdFromList } from '../utils/provinceMapping';
 
 type SnapshotVolunteer = {
   id: number; name: string; city: string; gender: string; age: number; education: string; active: boolean; createdAt: string;
@@ -108,7 +109,16 @@ async function main() {
     volunteerIdMap.set(volunteer.id, created.id);
   }
 
-  await prisma.application.createMany({ data: snapshot.applications.map(application => ({ organizationId: organization.id, ...application, education: normalizeEducationLevel(application.education), createdAt: asDate(application.createdAt) })) });
+  const activeProvinces = await prisma.province.findMany({ where: { isActive: true }, select: { id: true, name: true } });
+  await prisma.application.createMany({
+    data: snapshot.applications.map(application => ({
+      organizationId: organization.id,
+      ...application,
+      provinceId: resolveProvinceIdFromList(activeProvinces, application.city),
+      education: normalizeEducationLevel(application.education),
+      createdAt: asDate(application.createdAt),
+    })),
+  });
 
   const eventIdMap = new Map<number, number>();
   for (const [eventIndex, event] of snapshot.events.entries()) {

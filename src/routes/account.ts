@@ -1,10 +1,17 @@
 import { Router, Response } from 'express';
+import { ipKeyGenerator } from 'express-rate-limit';
 import { z } from 'zod';
+import crypto from 'crypto';
 import prisma from '../db/prisma';
-import { authMiddleware, AuthRequest, requireManager } from '../middleware/auth';
+import { authMiddleware, AuthRequest, requireManager, requireProvinceStaff } from '../middleware/auth';
+import { provinceScope } from '../middleware/provinceScope';
+import { createRateLimiter } from '../middleware/operations';
+import { hashPassword, isStrongPassword, verifyPassword } from '../security/password';
+import { REFRESH_COOKIE } from '../security/csrf';
+import { writeAudit } from '../services/audit';
 
 const router = Router();
-router.use(authMiddleware, requireManager);
+router.use(authMiddleware, provinceScope, requireProvinceStaff);
 
 const profileSelect = {
   id: true, name: true, email: true, role: true, phone: true, website: true,
@@ -35,6 +42,13 @@ const profileSchema = z.object({
   systemNotifications: z.boolean().optional(),
 }).strict();
 
+const passwordSchema = z.object({
+  currentPassword: z.string().min(1).max(200),
+  newPassword: z.string().min(1).max(200),
+}).strict();
+
+const hashToken = (token: string) => crypto.createHash('sha256').update(token).digest('hex');
+
 router.get('/profile', async (req: AuthRequest, res: Response) => {
   const profile = await prisma.user.findFirst({ where: { id: req.user!.id, organizationId: req.user!.organizationId }, select: profileSelect });
   if (!profile) return res.status(404).json({ error: 'Profil bulunamadı' });
@@ -52,7 +66,83 @@ router.put('/profile', async (req: AuthRequest, res: Response) => {
   return res.json(profile);
 });
 
-router.get('/users', async (req: AuthRequest, res: Response) => {
+router.put('/password',
+  createRateLimiter(15 * 60 * 1000, 10, req => `user:${(req as AuthRequest).user?.id || ipKeyGenerator(req.ip || 'unknown')}`, 'rl:password-change:'),
+  async (req: AuthRequest, res: Response) => {
+    const data = passwordSchema.parse(req.body);
+    if (!isStrongPassword(data.newPassword)) {
+      return res.status(422).json({ error: 'Yeni parola en az 10 karakter olmalı; büyük harf, küçük harf, rakam ve özel karakter içermelidir.' });
+    }
+
+    const user = await prisma.user.findFirst({
+      where: { id: req.user!.id, organizationId: req.user!.organizationId, isActive: true },
+      select: { id: true, password: true },
+    });
+    if (!user) return res.status(404).json({ error: 'Kullanıcı bulunamadı' });
+    if (!await verifyPassword(user.password, data.currentPassword)) {
+      await writeAudit(req, 'PASSWORD_CHANGE_FAILED', user.id, req.user!.organizationId);
+      return res.status(401).json({ error: 'Mevcut parola hatalı' });
+    }
+    if (await verifyPassword(user.password, data.newPassword)) {
+      return res.status(400).json({ error: 'Yeni parola mevcut paroladan farklı olmalıdır.' });
+    }
+
+    const currentRefreshToken = String(req.signedCookies?.[REFRESH_COOKIE] || '');
+    const currentSession = currentRefreshToken
+      ? await prisma.refreshSession.findUnique({ where: { tokenHash: hashToken(currentRefreshToken) }, select: { id: true } })
+      : null;
+    const newPasswordHash = await hashPassword(data.newPassword);
+
+    await prisma.$transaction(async tx => {
+      await tx.user.update({
+        where: { id: user.id },
+        data: { password: newPasswordHash, failedLoginAttempts: 0, lockedUntil: null },
+      });
+      await tx.refreshSession.updateMany({
+        where: { userId: user.id, revokedAt: null, ...(currentSession ? { id: { not: currentSession.id } } : {}) },
+        data: { revokedAt: new Date() },
+      });
+    });
+    await writeAudit(req, 'PASSWORD_CHANGED', user.id, req.user!.organizationId);
+    return res.json({ message: 'Parolanız güncellendi. Diğer cihazlardaki oturumlar kapatıldı.' });
+  },
+);
+
+router.get('/activity', async (req: AuthRequest, res: Response) => {
+  const userId = req.user!.id;
+  const [logs, sessions, user] = await Promise.all([
+    prisma.auditLog.findMany({
+      where: { userId, action: { not: 'TOKEN_REFRESHED' } },
+      orderBy: { createdAt: 'desc' },
+      take: 200,
+      select: { id: true, action: true, metadata: true, ipAddress: true, userAgent: true, createdAt: true },
+    }),
+    prisma.refreshSession.findMany({
+      where: { userId, revokedAt: null, expiresAt: { gt: new Date() } },
+      orderBy: { createdAt: 'desc' },
+      take: 20,
+      select: { id: true, deviceInfo: true, userAgent: true, ipAddress: true, createdAt: true, expiresAt: true },
+    }),
+    prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, name: true, email: true, role: true, lastLoginAt: true, isVerified: true, mfaEnabled: true, province: { select: { name: true } } },
+    }),
+  ]);
+  if (!user) return res.status(404).json({ error: 'Kullanıcı bulunamadı' });
+  return res.json({
+    logs,
+    sessions,
+    lastLoginAt: user.lastLoginAt,
+    isVerified: user.isVerified,
+    mfaEnabled: user.mfaEnabled,
+    name: user.name,
+    email: user.email,
+    role: user.role,
+    provinceName: user.province?.name ?? null,
+  });
+});
+
+router.get('/users', requireManager, async (req: AuthRequest, res: Response) => {
   const users = await prisma.user.findMany({
     where: { organizationId: req.user!.organizationId },
     select: { id: true, name: true, email: true, role: true, isActive: true, lastLoginAt: true, createdAt: true },

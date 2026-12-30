@@ -9,7 +9,10 @@ export interface AuthRequest extends Request {
     email: string;
     role: Role;
     organizationId: string;
+    provinceId?: number | null;
   };
+  provinceId?: number | null;
+  provinceName?: string | null;
 }
 
 export const authMiddleware = (req: AuthRequest, res: Response, next: NextFunction) => {
@@ -20,7 +23,7 @@ export const authMiddleware = (req: AuthRequest, res: Response, next: NextFuncti
       return res.status(401).json({ error: 'Token bulunamadı' });
     }
 
-    const decoded = jwt.verify(token, config.jwtSecret) as { id: string; email: string; role: Role; organizationId: string };
+    const decoded = jwt.verify(token, config.jwtSecret) as { id: string; email: string; role: Role; organizationId: string; provinceId?: number | null };
     req.user = decoded;
     next();
   } catch {
@@ -35,3 +38,6 @@ export const requireRole = (...roles: Role[]) => (req: AuthRequest, res: Respons
 };
 
 export const requireManager = requireRole(Role.ADMIN);
+
+// İl kapsamlı personel: merkez yönetim ve il sorumluları.
+export const requireProvinceStaff = requireRole(Role.ADMIN, Role.IL_SORUMLUSU);

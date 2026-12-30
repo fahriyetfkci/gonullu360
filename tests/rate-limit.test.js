@@ -2,6 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const express = require('express');
 const { createRateLimiter } = require('../dist/middleware/operations');
+const { redis, disconnectRedis } = require('../dist/db/redis');
 
 test('rate limiter sınırı aşan isteği 429 ile reddeder', async () => {
   const app = express();
@@ -19,5 +20,9 @@ test('rate limiter sınırı aşan isteği 429 ile reddeder', async () => {
     assert.equal((await limited.json()).code, 'RATE_LIMITED');
   } finally {
     await new Promise(resolve => server.close(resolve));
+    if (redis) {
+      if (redis.status === 'ready') await disconnectRedis().catch(() => undefined);
+      else redis.disconnect();
+    }
   }
 });

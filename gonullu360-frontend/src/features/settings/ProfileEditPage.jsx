@@ -68,7 +68,9 @@ export default function ProfileEditPage() {
       updateSessionProfile(saved);
       setMessage(emailChanged ? 'Profiliniz kaydedildi. Sonraki girişinizde yeni e-posta adresinizi kullanın.' : 'Profiliniz kaydedildi.');
     } catch (requestError) {
-      setError(requestError.response?.data?.error?.message || 'Profil kaydedilemedi. Lütfen tekrar deneyin.');
+      const serverError = requestError.response?.data?.error;
+      const messageText = typeof serverError === 'string' ? serverError : serverError?.message;
+      setError(messageText || 'Profil kaydedilemedi. Lütfen tekrar deneyin.');
     } finally { setSaving(false); }
   }
 

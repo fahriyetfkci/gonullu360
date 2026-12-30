@@ -22,9 +22,9 @@ export interface VolunteerProfileUpdate {
   languages?: VolunteerLanguageInput[];
 }
 
-export async function getVolunteerProfile(id: number, organizationId: string) {
+export async function getVolunteerProfile(id: number, organizationId: string, provinceId?: number | null) {
   const volunteer = await prisma.volunteer.findFirst({
-    where: { id, organizationId },
+    where: { id, organizationId, ...(provinceId ? { provinceId } : {}) },
     include: {
       profile: {
         include: {
@@ -46,17 +46,31 @@ export async function getVolunteerProfile(id: number, organizationId: string) {
         include: { event: true },
         orderBy: { event: { date: 'desc' } },
       },
+      province: { select: { id: true, name: true } },
     },
   });
 
   if (!volunteer) return undefined;
 
-  const events = volunteer.participants.map(({ event }) => ({
-    id: event.id,
-    name: event.name,
-    date: event.date,
-    completed: event.completed,
+  const events = volunteer.participants.map((participant) => ({
+    id: participant.event.id,
+    name: participant.event.name,
+    date: participant.event.date,
+    completed: participant.event.completed,
+    attended: participant.attended,
+    attendanceHours:
+      participant.attendanceHours === null || participant.attendanceHours === undefined
+        ? null
+        : Number(participant.attendanceHours),
   }));
+
+  const totalAttendanceHours = Math.round(
+    volunteer.participants.reduce((sum, participant) => {
+      if (participant.attendanceHours === null || participant.attendanceHours === undefined) return sum;
+      const hours = Number(participant.attendanceHours);
+      return Number.isFinite(hours) && hours > 0 ? sum + hours : sum;
+    }, 0) * 100,
+  ) / 100;
 
   const completedCount = events.filter((event) => event.completed).length;
   const participationScore =
@@ -90,6 +104,9 @@ export async function getVolunteerProfile(id: number, organizationId: string) {
     status: volunteer.active ? 'Aktif Gönüllü' : 'Pasif Gönüllü',
     active: volunteer.active,
     city: volunteer.city,
+    provinceId: volunteer.provinceId ?? null,
+    provinceName: volunteer.province?.name ?? null,
+    district: null,
     department: p?.department ?? null,
     gender: volunteer.gender,
     age: volunteer.age,
@@ -120,6 +137,7 @@ export async function getVolunteerProfile(id: number, organizationId: string) {
     },
     lastEvent: events[0] ?? null,
     events,
+    totalAttendanceHours,
     managerNote: p?.managerNote ?? null,
     managerNoteMeta: p?.managerNote
       ? {
@@ -134,6 +152,7 @@ export async function getVolunteerProfile(id: number, organizationId: string) {
       applicationCount: 0,
       trainingCount: 0,
       eventCount: events.length,
+      totalAttendanceHours,
       documentCount: 0,
       taskCount: 0,
     },
@@ -145,8 +164,9 @@ export async function updateVolunteerProfile(
   organizationId: string,
   input: VolunteerProfileUpdate,
   actorUserId?: string,
+  provinceId?: number | null,
 ) {
-  if (!(await prisma.volunteer.count({ where: { id, organizationId } }))) {
+  if (!(await prisma.volunteer.count({ where: { id, organizationId, ...(provinceId ? { provinceId } : {}) } }))) {
     return undefined;
   }
   const noteChanged = input.managerNote !== undefined;
@@ -243,5 +263,5 @@ export async function updateVolunteerProfile(
     }
   });
 
-  return getVolunteerProfile(id, organizationId);
+  return getVolunteerProfile(id, organizationId, provinceId);
 }

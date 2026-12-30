@@ -1,7 +1,8 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import logo from "../assets/gonullu360-logo.png";
 import logoIcon from "../assets/logo-icon.png";
-import { countApplications, logout } from "../services/api";
+import { countApplications, getStoredUser, logout } from "../services/api";
+import { useTheme } from "../features/theme/ThemeProvider";
 import MenuIcon from "./MenuIcon";
 
 // Menüdeki sayfalar başlıklar altında gruplanır.
@@ -49,17 +50,97 @@ const menuGroups = [
       { icon: "key", label: "Kullanıcılar ve Yetkileri", page: "users", hash: "users" },
       { icon: "shield", label: "Güvenlik ve Yedekleme", page: "security", hash: "security" },
       { icon: "sliders", label: "Ayarlar", page: "settings", hash: "settings" },
-      { icon: "logout", label: "Çıkış", page: "logout", color: "#b42318" },
     ],
   },
 ];
 
 const PENDING_CACHE_KEY = "gonullu360.sidebar.pending-applications";
 
+// Rol bazlı menü: her rol yalnızca kendi sayfalarını görür.
+const PROVINCE_MANAGER_PAGES = new Set(["dashboard", "volunteers", "volunteer-search", "volunteer-groups", "events", "applications", "security", "settings", "data-entry", "data-entry-records"]);
+const VOLUNTEER_PAGES = new Set(["dashboard", "volunteers", "events"]);
+
+const LOGOUT_ITEM = { icon: "logout", label: "Çıkış", page: "logout", color: "var(--g360-danger-text)" };
+
+export function normalizedPanelRole(role) {
+  const value = String(role || "").trim().toUpperCase();
+  if (value === "ADMIN" || value === "YÖNETİCİ") return "ADMIN";
+  if (value === "IL_SORUMLUSU" || value === "İL SORUMLUSU") return "IL_SORUMLUSU";
+  if (value === "VOLUNTEER") return "VOLUNTEER";
+  return null;
+}
+
+export function menuGroupsForRole(role) {
+  const normalized = normalizedPanelRole(role);
+  if (normalized === "ADMIN") return menuGroups;
+
+  const allowedPages = normalized === "IL_SORUMLUSU"
+    ? PROVINCE_MANAGER_PAGES
+    : normalized === "VOLUNTEER"
+      ? VOLUNTEER_PAGES
+      : new Set();
+
+  if (!allowedPages.size) return [];
+
+  return menuGroups
+    .map((group) => {
+      const items = group.items.flatMap((item) => {
+        if (item.children) {
+          const children = item.children.filter((child) => allowedPages.has(child.page));
+          if (!children.length) return [];
+          if (normalized === "IL_SORUMLUSU") {
+            return [{ icon: item.icon, label: "Veri Girişi", page: "data-entry", hash: "data-entry" }];
+          }
+          return [{ ...item, children }];
+        }
+        if (!allowedPages.has(item.page)) return [];
+        return [item];
+      });
+
+      if (normalized === "IL_SORUMLUSU" && group.title === "GÖNÜLLÜLER") {
+        const listIndex = items.findIndex((item) => item.page === "volunteers");
+        const extraItems = [
+          { icon: "search", label: "Gönüllü Ara", page: "volunteer-search", hash: "volunteer-search" },
+          { icon: "layers", label: "Gönüllü Gruplama", page: "volunteer-groups", hash: "volunteer-groups" },
+        ];
+        items.splice(listIndex >= 0 ? listIndex + 1 : items.length, 0, ...extraItems);
+      }
+
+      return { ...group, items };
+    })
+    .filter((group) => group.items.length > 0);
+}
+
+function visibleMenuGroups() {
+  return menuGroupsForRole(getStoredUser()?.role);
+}
+
+const MOBILE_QUERY = "(max-width: 900px)";
+
+function useIsMobile() {
+  const [isMobile, setIsMobile] = useState(() => Boolean(window.matchMedia?.(MOBILE_QUERY)?.matches));
+
+  useEffect(() => {
+    const query = window.matchMedia?.(MOBILE_QUERY);
+    if (!query) return undefined;
+    const update = () => setIsMobile(query.matches);
+    query.addEventListener?.("change", update);
+    query.addListener?.(update);
+    return () => {
+      query.removeEventListener?.("change", update);
+      query.removeListener?.(update);
+    };
+  }, []);
+
+  return isMobile;
+}
+
 const getCurrentPage = () => {
   const pageFromHash = window.location.hash.replace("#", "");
 
   if (pageFromHash === "volunteers/map") return "volunteers-map";
+  if (pageFromHash === "volunteer-search") return "volunteer-search";
+  if (pageFromHash === "volunteer-groups") return "volunteer-groups";
   if (pageFromHash === "volunteers" || pageFromHash.startsWith("profile")) return "volunteers";
   if (pageFromHash === "forms" || pageFromHash.startsWith("forms/")) return "forms";
   if (pageFromHash === "security") return "security";
@@ -107,8 +188,13 @@ function usePendingApplicationCount() {
   return count;
 }
 
-export default function Sidebar() {
+function LegacySidebar() {
   const [isOpen, setIsOpen] = useState(true);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  // Mobil çekmece yalnızca IL_SORUMLUSU paneli içindir; diğer roller eski sabit sidebar davranışını korur.
+  const isProvinceManager = normalizedPanelRole(getStoredUser()?.role) === "IL_SORUMLUSU";
+  const isMobile = useIsMobile() && isProvinceManager;
+  const expanded = isMobile ? true : isOpen;
   const [currentPage, setCurrentPage] = useState(getCurrentPage());
   const [dataEntryOpen, setDataEntryOpen] = useState(() => getCurrentPage().startsWith("data-entry"));
   const pendingApplications = usePendingApplicationCount();
@@ -117,6 +203,7 @@ export default function Sidebar() {
     const handleHashChange = () => {
       const next = getCurrentPage();
       setCurrentPage(next);
+      setMobileOpen(false);
       if (next.startsWith("data-entry")) setDataEntryOpen(true);
     };
 
@@ -129,12 +216,14 @@ export default function Sidebar() {
 
   const handleMenuClick = (item) => {
     if (item.page === "logout") {
+      setMobileOpen(false);
       logout();
       return;
     }
 
     if (item.children) {
-      if (!isOpen) {
+      if (!expanded) {
+        setMobileOpen(false);
         window.location.hash = item.children[0].hash;
         return;
       }
@@ -145,10 +234,12 @@ export default function Sidebar() {
     if (item.hash) {
       // Menüden "Gönüllü Listesi" seçildiğinde liste görünümüyle açılır.
       if (item.page === "volunteers") sessionStorage.removeItem("volunteerActiveView");
+      setMobileOpen(false);
       window.location.hash = item.hash;
       return;
     }
 
+    setMobileOpen(false);
     console.log(`${item.label} sayfası henüz hazırlanmadı.`);
   };
 
@@ -161,23 +252,23 @@ export default function Sidebar() {
       <button
         key={item.page}
         type="button"
-        title={!isOpen ? item.label : ""}
+        title={!expanded ? item.label : ""}
         onClick={() => handleMenuClick(item)}
         aria-expanded={item.children ? dataEntryOpen : undefined}
         style={{
           boxSizing: "border-box",
-          width: isOpen ? "calc(100% - 20px)" : "calc(100% - 16px)",
-          margin: isOpen ? "1px 10px" : "1px 8px",
+          width: expanded ? "calc(100% - 20px)" : "calc(100% - 16px)",
+          margin: expanded ? "1px 10px" : "1px 8px",
           minHeight: nested ? 34 : 38,
           display: "flex",
           alignItems: "center",
-          justifyContent: isOpen ? "flex-start" : "center",
+          justifyContent: expanded ? "flex-start" : "center",
           gap: 11,
-          padding: isOpen ? (nested ? "7px 12px 7px 38px" : "8px 12px") : "9px 0",
+          padding: expanded ? (nested ? "7px 12px 7px 38px" : "8px 12px") : "9px 0",
           border: "none",
           borderRadius: 8,
-          backgroundColor: isActive ? "#e3f4f1" : "transparent",
-          color: isActive || isGroupActive ? "#0f8f7a" : (item.color || "#4b5563"),
+          backgroundColor: isActive ? "var(--g360-brand-soft)" : "transparent",
+          color: isActive || isGroupActive ? "var(--g360-brand-text)" : (item.color || "var(--g360-text-badge)"),
           cursor: "pointer",
           fontFamily: "inherit",
           fontSize: nested ? 13 : 13.5,
@@ -187,7 +278,7 @@ export default function Sidebar() {
           transition: "background-color 0.15s ease",
         }}
         onMouseEnter={(event) => {
-          if (!isActive) event.currentTarget.style.backgroundColor = "#f4f7f7";
+          if (!isActive) event.currentTarget.style.backgroundColor = "var(--g360-sidebar-hover)";
         }}
         onMouseLeave={(event) => {
           if (!isActive) event.currentTarget.style.backgroundColor = "transparent";
@@ -195,9 +286,9 @@ export default function Sidebar() {
       >
         <MenuIcon name={item.icon} size={nested ? 15 : 17} />
 
-        {isOpen && <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis" }}>{item.label}</span>}
+        {expanded && <span style={{ flex: 1, overflow: "hidden", textOverflow: "ellipsis" }}>{item.label}</span>}
 
-        {isOpen && badgeValue > 0 && (
+        {expanded && badgeValue > 0 && (
           <span
             style={{
               minWidth: 22,
@@ -205,8 +296,8 @@ export default function Sidebar() {
               padding: "0 6px",
               boxSizing: "border-box",
               borderRadius: 10,
-              backgroundColor: "#84cc16",
-              color: "#1a2e05",
+              backgroundColor: "var(--g360-badge-lime-bg)",
+              color: "var(--g360-badge-lime-text)",
               fontSize: 11,
               fontWeight: 700,
               display: "inline-flex",
@@ -218,11 +309,11 @@ export default function Sidebar() {
           </span>
         )}
 
-        {isOpen && item.children && (
+        {expanded && item.children && (
           <MenuIcon
             name="chevronDown"
             size={14}
-            style={{ transform: dataEntryOpen ? "rotate(180deg)" : "none", transition: "transform 0.2s ease", color: "#9ca3af" }}
+            style={{ transform: dataEntryOpen ? "rotate(180deg)" : "none", transition: "transform 0.2s ease", color: "var(--g360-sidebar-group)" }}
           />
         )}
       </button>
@@ -231,18 +322,64 @@ export default function Sidebar() {
 
   return (
     <>
+    {isMobile && (
+      <>
+        <button
+          type="button"
+          aria-label="Menüyü aç"
+          onClick={() => setMobileOpen(true)}
+          style={{
+            position: "fixed",
+            top: 18,
+            left: 0,
+            zIndex: 130,
+            display: "grid",
+            placeItems: "center",
+            width: 30,
+            height: 36,
+            border: "1px solid var(--g360-sidebar-border)",
+            borderLeft: 0,
+            borderRadius: "0 8px 8px 0",
+            backgroundColor: "var(--g360-surface)",
+            color: "var(--g360-text)",
+            cursor: "pointer",
+            boxShadow: "var(--g360-nav-shadow)",
+          }}
+        >
+          <MenuIcon name="list" size={18} />
+        </button>
+        {mobileOpen && (
+          <button
+            type="button"
+            aria-label="Menüyü kapat"
+            onClick={() => setMobileOpen(false)}
+            style={{
+              position: "fixed",
+              inset: 0,
+              zIndex: 119,
+              padding: 0,
+              border: 0,
+              backgroundColor: "rgba(15, 20, 25, 0.45)",
+              cursor: "pointer",
+            }}
+          />
+        )}
+      </>
+    )}
     <div
       aria-hidden="true"
       style={{
-        width: isOpen ? 220 : 64,
-        minWidth: isOpen ? 220 : 64,
+        display: isMobile ? "none" : "block",
+        width: expanded ? 220 : 64,
+        minWidth: expanded ? 220 : 64,
         flexShrink: 0,
         transition: "width 0.3s ease, min-width 0.3s ease",
       }}
     />
     <aside
+      aria-label="Ana menü"
       style={{
-        width: isOpen ? 220 : 64,
+        width: expanded ? 220 : 64,
         height: "100vh",
         flexShrink: 0,
         display: "flex",
@@ -250,30 +387,37 @@ export default function Sidebar() {
         overflowX: "hidden",
         overflowY: "auto",
         padding: "18px 0",
-        borderRight: "1px solid #eeeeee",
-        backgroundColor: "#ffffff",
-        transition: "width 0.3s ease",
+        borderRight: "1px solid var(--g360-sidebar-border)",
+        backgroundColor: "var(--g360-sidebar-bg)",
+        transition: isMobile ? "transform 0.2s ease, visibility 0.2s" : "width 0.3s ease",
         position: "fixed",
         top: 0,
         bottom: 0,
         left: 0,
         boxSizing: "border-box",
         zIndex: 120,
+        ...(isMobile
+          ? {
+              transform: mobileOpen ? "translateX(0)" : "translateX(-100%)",
+              visibility: mobileOpen ? "visible" : "hidden",
+              boxShadow: mobileOpen ? "0 10px 40px rgba(0, 0, 0, 0.2)" : "none",
+            }
+          : {}),
       }}
     >
       <div
         style={{
           display: "flex",
           alignItems: "center",
-          justifyContent: isOpen ? "space-between" : "center",
+          justifyContent: expanded ? "space-between" : "center",
           minWidth: 0,
           minHeight: 54,
           marginBottom: 14,
-          padding: isOpen ? "0 12px 0 14px" : "0",
+          padding: expanded ? "0 12px 0 14px" : "0",
           whiteSpace: "nowrap",
         }}
       >
-        {isOpen ? (
+        {expanded ? (
           <img
             src={logo}
             alt="Gönüllü 360"
@@ -298,28 +442,28 @@ export default function Sidebar() {
           />
         )}
 
-        {isOpen && (
+        {expanded && (
           <button
             type="button"
-            onClick={() => setIsOpen(false)}
-            aria-label="Menüyü daralt"
-            title="Menüyü daralt"
+            onClick={() => (isMobile ? setMobileOpen(false) : setIsOpen(false))}
+            aria-label={isMobile ? "Menüyü kapat" : "Menüyü daralt"}
+            title={isMobile ? "Menüyü kapat" : "Menüyü daralt"}
             style={{
               flexShrink: 0,
               padding: 4,
               border: "none",
               backgroundColor: "transparent",
-              color: "#777777",
+              color: "var(--g360-sidebar-toggle)",
               cursor: "pointer",
-              fontSize: 18,
+              fontSize: isMobile ? 22 : 18,
               lineHeight: 1,
             }}
           >
-            ‹
+            {isMobile ? "×" : "‹"}
           </button>
         )}
 
-        {!isOpen && (
+        {!expanded && (
           <button
             type="button"
             onClick={() => setIsOpen(true)}
@@ -330,8 +474,8 @@ export default function Sidebar() {
               marginTop: 70,
               padding: 3,
               border: "none",
-              backgroundColor: "#ffffff",
-              color: "#777777",
+              backgroundColor: "var(--g360-sidebar-bg)",
+              color: "var(--g360-sidebar-toggle)",
               cursor: "pointer",
               fontSize: 16,
               lineHeight: 1,
@@ -344,14 +488,14 @@ export default function Sidebar() {
       </div>
 
       <nav aria-label="Ana menü" style={{ paddingBottom: 12 }}>
-        {menuGroups.map((group, groupIndex) => (
+        {visibleMenuGroups().map((group, groupIndex) => (
           <div key={group.title} style={{ marginTop: groupIndex === 0 ? 0 : 14 }}>
-            {isOpen ? (
+            {expanded ? (
               <p
                 style={{
                   margin: "0 0 5px",
                   padding: "0 22px",
-                  color: "#9ca3af",
+                  color: "var(--g360-sidebar-group)",
                   fontSize: 10.5,
                   fontWeight: 600,
                   letterSpacing: "0.08em",
@@ -360,19 +504,343 @@ export default function Sidebar() {
                 {group.title}
               </p>
             ) : (
-              groupIndex > 0 && <div style={{ height: 1, margin: "0 14px 10px", backgroundColor: "#f0f0f0" }} />
+              groupIndex > 0 && <div style={{ height: 1, margin: "0 14px 10px", backgroundColor: "var(--g360-divider)" }} />
             )}
 
             {group.items.map((item) => (
               <React.Fragment key={item.page}>
                 {renderItem(item)}
-                {item.children && isOpen && dataEntryOpen && item.children.map((child) => renderItem(child, true))}
+                {item.children && expanded && dataEntryOpen && item.children.map((child) => renderItem(child, true))}
               </React.Fragment>
             ))}
           </div>
         ))}
       </nav>
+
+      <div
+        className="sidebar-logout"
+        style={{
+          marginTop: "auto",
+          paddingTop: 12,
+          paddingBottom: 4,
+          borderTop: "1px solid var(--g360-sidebar-border)",
+        }}
+      >
+        {renderItem(LOGOUT_ITEM)}
+      </div>
     </aside>
     </>
   );
+}
+
+/* STK PRESIDENT/COORDINATOR rolünün gruplandırılmış Sidebar düzeni; yalnızca IL_SORUMLUSU yetkili sayfaları. */
+const PROVINCE_SIDEBAR_SECTIONS = [
+  {
+    title: "GENEL",
+    items: [
+      { icon: "home", label: "Anasayfa", page: "dashboard", hash: "dashboard" },
+    ],
+  },
+  {
+    title: "GÖNÜLLÜLER",
+    items: [
+      { icon: "users", label: "Gönüllü Listesi", page: "volunteers", hash: "volunteers" },
+      { icon: "search", label: "Gönüllü Ara", page: "volunteer-search", hash: "volunteer-search" },
+      { icon: "layers", label: "Gönüllü Gruplama", page: "volunteer-groups", hash: "volunteer-groups" },
+    ],
+  },
+  {
+    title: "OPERASYON",
+    items: [
+      { icon: "calendar", label: "Etkinlik Yönetimi", page: "events", hash: "events" },
+      { icon: "inbox", label: "Başvurular", page: "applications", hash: "applications" },
+      { icon: "edit", label: "Veri Girişi", page: "data-entry-records", hash: "data-entry/records" },
+    ],
+  },
+  {
+    title: "YÖNETİM",
+    items: [
+      { icon: "shield", label: "Güvenlik ve Yedekleme", page: "security", hash: "security" },
+      { icon: "sliders", label: "Ayarlar", page: "settings", hash: "settings" },
+    ],
+  },
+];
+
+const PROVINCE_LOGOUT_ITEM = { icon: "logout", label: "Çıkış", page: "logout", hash: "logout" };
+
+function ProvinceSidebar() {
+  const { effectiveTheme } = useTheme();
+  const isDark = effectiveTheme === "dark";
+  const mobile = useIsMobile();
+  const [isOpen, setIsOpen] = useState(true);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [currentPage, setCurrentPage] = useState(() => getCurrentPage());
+  const menuButtonRef = useRef(null);
+  const closeButtonRef = useRef(null);
+  const expanded = mobile || isOpen;
+
+  const colors = isDark ? {
+    bg: "var(--g360-sidebar-bg)",
+    border: "var(--g360-sidebar-border)",
+    item: "var(--g360-text-menu)",
+    active: "var(--g360-brand-text)",
+    activeBg: "var(--g360-brand-soft)",
+    activeBorder: "var(--g360-brand)",
+    muted: "var(--g360-sidebar-group)",
+    logout: "var(--g360-logout)",
+    toggle: "var(--g360-sidebar-toggle)",
+    menuColor: "var(--g360-text)",
+  } : {
+    bg: "#ffffff",
+    border: "#eeeeee",
+    item: "#555555",
+    active: "#00b894",
+    activeBg: "#f0faf8",
+    activeBorder: "#00b894",
+    muted: "#777777",
+    logout: "#e74c3c",
+    toggle: "#777777",
+    menuColor: "#16302b",
+  };
+
+  useEffect(() => {
+    const onHashChange = () => {
+      setCurrentPage(getCurrentPage());
+      setDrawerOpen(false);
+    };
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, []);
+
+  useEffect(() => {
+    if (!drawerOpen) return undefined;
+    closeButtonRef.current?.focus();
+    const onKey = (event) => { if (event.key === "Escape") setDrawerOpen(false); };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [drawerOpen]);
+
+  const closeDrawer = () => {
+    setDrawerOpen(false);
+    menuButtonRef.current?.focus();
+  };
+
+  const handleMenuClick = (item) => {
+    if (item.page === "logout") {
+      void Promise.resolve(logout()).catch(() => undefined);
+      return;
+    }
+    if (item.page === "volunteers") sessionStorage.removeItem("volunteerActiveView");
+    window.location.hash = item.hash;
+    if (mobile) {
+      setDrawerOpen(false);
+      window.scrollTo(0, 0);
+    }
+  };
+
+  const renderProvinceItem = (item) => {
+    const isActive = currentPage === item.page;
+    const isLogout = item.page === "logout";
+    return (
+      <button
+        key={item.page}
+        type="button"
+        aria-current={isActive ? "page" : undefined}
+        title={!expanded ? item.label : ""}
+        onClick={() => handleMenuClick(item)}
+        style={{
+          boxSizing: "border-box",
+          width: "100%",
+          minHeight: mobile ? 48 : 44,
+          display: "flex",
+          alignItems: "center",
+          gap: 12,
+          padding: expanded ? "10px 16px" : "10px 18px",
+          borderTop: "none",
+          borderRight: "none",
+          borderBottom: "none",
+          borderLeft: isActive ? `3px solid ${colors.activeBorder}` : "3px solid transparent",
+          backgroundColor: isActive ? colors.activeBg : "transparent",
+          color: isLogout ? colors.logout : (isActive ? colors.active : colors.item),
+          cursor: "pointer",
+          fontFamily: "inherit",
+          fontSize: mobile ? 15 : 14,
+          fontWeight: isActive ? 600 : 400,
+          textAlign: "left",
+          whiteSpace: "nowrap",
+        }}
+      >
+        <MenuIcon name={item.icon} size={20} />
+        {expanded && <span>{item.label}</span>}
+      </button>
+    );
+  };
+
+  return (
+    <>
+      {mobile && (
+        <>
+          <div className="app-menu" style={{ position: "fixed", zIndex: 91, left: 8, top: 6, display: "flex", alignItems: "center", gap: 6, height: 48 }}>
+            <button
+              ref={menuButtonRef}
+              type="button"
+              aria-label="Menüyü aç"
+              aria-expanded={drawerOpen}
+              onClick={() => setDrawerOpen(true)}
+              style={{ display: "grid", placeItems: "center", width: 48, height: 48, padding: 0, border: 0, borderRadius: 8, background: "none", color: colors.menuColor, cursor: "pointer" }}
+            >
+              <MenuIcon name="list" size={24} />
+            </button>
+            <img src={logo} alt="Gönüllü 360" style={{ display: "block", width: 104, height: 40, objectFit: "contain", objectPosition: "left center" }} />
+          </div>
+          {drawerOpen && (
+            <div className="app-backdrop" onClick={closeDrawer} style={{ position: "fixed", zIndex: 150, inset: 0, background: "rgb(16 34 30 / .42)" }} />
+          )}
+        </>
+      )}
+
+      <aside
+        className={`app-sidebar${drawerOpen ? " is-open" : ""}`}
+        aria-label="Ana menü"
+        onBlur={(event) => {
+          if (mobile && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setDrawerOpen(false);
+        }}
+        style={mobile ? {
+          position: "fixed",
+          zIndex: 160,
+          inset: "0 auto 0 0",
+          boxSizing: "border-box",
+          width: "min(300px, 86vw)",
+          minHeight: 0,
+          height: "auto",
+          display: "flex",
+          flexDirection: "column",
+          flexShrink: 0,
+          overflowY: "auto",
+          overflowX: "hidden",
+          overscrollBehavior: "contain",
+          padding: "12px 0 20px",
+          borderRight: `1px solid ${colors.border}`,
+          backgroundColor: colors.bg,
+          visibility: drawerOpen ? "visible" : "hidden",
+          transform: drawerOpen ? "none" : "translateX(-100%)",
+          transition: "transform .2s ease-out, visibility .2s",
+          boxShadow: drawerOpen ? "0 0 40px rgb(16 34 30 / .25)" : "none",
+        } : {
+          position: "sticky",
+          top: 0,
+          alignSelf: "flex-start",
+          boxSizing: "border-box",
+          width: expanded ? 220 : 64,
+          minHeight: "100vh",
+          height: "100vh",
+          flexShrink: 0,
+          display: "flex",
+          flexDirection: "column",
+          overflowY: "auto",
+          overflowX: "hidden",
+          scrollbarWidth: "none",
+          padding: "18px 0",
+          borderRight: `1px solid ${colors.border}`,
+          backgroundColor: colors.bg,
+          transition: "width 0.3s ease",
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: expanded ? "space-between" : "center",
+            minWidth: 0,
+            minHeight: 54,
+            marginBottom: 22,
+            padding: expanded ? "0 12px 0 14px" : "0",
+            whiteSpace: "nowrap",
+          }}
+        >
+          {expanded ? (
+            <img src={logo} alt="Gönüllü 360" style={{ display: "block", width: 142, height: 54, objectFit: "contain", objectPosition: "left center" }} />
+          ) : (
+            <img src={logoIcon} alt="Gönüllü 360" style={{ display: "block", width: 42, height: 42, objectFit: "contain" }} />
+          )}
+
+          {mobile && (
+            <button
+              ref={closeButtonRef}
+              type="button"
+              className="app-sidebar__close"
+              aria-label="Menüyü kapat"
+              onClick={closeDrawer}
+              style={{ display: "grid", placeItems: "center", width: 48, height: 48, padding: 0, border: 0, borderRadius: 8, background: "none", color: colors.menuColor, cursor: "pointer" }}
+            >
+              <MenuIcon name="close" size={22} />
+            </button>
+          )}
+
+          {expanded && !mobile && (
+            <button
+              type="button"
+              onClick={() => setIsOpen(false)}
+              aria-label="Menüyü daralt"
+              title="Menüyü daralt"
+              style={{ flexShrink: 0, padding: 4, border: "none", backgroundColor: "transparent", color: colors.toggle, cursor: "pointer", fontSize: 18, lineHeight: 1 }}
+            >
+              ‹
+            </button>
+          )}
+
+          {!expanded && (
+            <button
+              type="button"
+              onClick={() => setIsOpen(true)}
+              aria-label="Menüyü genişlet"
+              title="Menüyü genişlet"
+              style={{ position: "absolute", marginTop: 70, padding: 3, border: "none", backgroundColor: colors.bg, color: colors.toggle, cursor: "pointer", fontSize: 16, lineHeight: 1, borderRadius: 4 }}
+            >
+              ›
+            </button>
+          )}
+        </div>
+
+        <nav aria-label="Ana menü">
+          {PROVINCE_SIDEBAR_SECTIONS.map((group) => (
+            <div key={group.title}>
+              {expanded && (
+                <p
+                  style={{
+                    margin: "12px 0 4px",
+                    padding: "0 16px",
+                    color: isDark ? colors.muted : "#777777",
+                    fontSize: 11,
+                    fontWeight: 600,
+                  }}
+                >
+                  {group.title}
+                </p>
+              )}
+              {group.items.map(renderProvinceItem)}
+            </div>
+          ))}
+        </nav>
+
+        <div
+          className="sidebar-logout"
+          style={{
+            marginTop: "auto",
+            paddingTop: 12,
+            paddingBottom: 4,
+            borderTop: `1px solid ${colors.border}`,
+          }}
+        >
+          {renderProvinceItem(PROVINCE_LOGOUT_ITEM)}
+        </div>
+      </aside>
+    </>
+  );
+}
+
+export default function Sidebar() {
+  const stored = typeof getStoredUser === "function" ? getStoredUser() : null;
+  if (normalizedPanelRole(stored?.role) === "IL_SORUMLUSU") return <ProvinceSidebar />;
+  return <LegacySidebar />;
 }

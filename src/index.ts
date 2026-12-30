@@ -15,6 +15,7 @@ import accountRoutes from './routes/account';
 import dataEntryRoutes from './routes/dataEntry';
 import messageRoutes from './routes/messages';
 import eventExtraRoutes from './routes/eventExtras';
+import volunteerGroupRoutes from './routes/volunteerGroups';
 import { startScheduledMessageWorker } from './services/messagingService';
 import { config } from './config';
 import prisma from './db/prisma';
@@ -80,6 +81,7 @@ app.use('/api/account', accountRoutes);
 app.use('/api/data-entry', dataEntryRoutes);
 app.use('/api/messages', messageRoutes);
 app.use('/api/event-extras', eventExtraRoutes);
+app.use('/api/volunteer-groups', volunteerGroupRoutes);
 app.use(notFoundHandler);
 app.use(errorHandler);
 

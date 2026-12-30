@@ -9,6 +9,7 @@ datasource db {
 
 enum Role {
   ADMIN
+  IL_SORUMLUSU
   VOLUNTEER
 }
 
@@ -19,9 +20,29 @@ enum EventStatus {
   ARCHIVED
 }
 
+model Province {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  plateCode Int      @unique @map("plate_code")
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @updatedAt @map("updated_at")
+
+  users        User[]
+  volunteers   Volunteer[]
+  applications Application[]
+  events       Event[]
+  dataUploads  DataUpload[]
+  reportTasks  ReportTask[]
+  volunteerGroups VolunteerGroup[]
+
+  @@map("provinces")
+}
+
 model User {
   id                  String    @id @default(cuid())
   organizationId      String    @map("organization_id")
+  provinceId          Int?      @map("province_id")
   name                String
   email               String
   password            String
@@ -46,6 +67,7 @@ model User {
   updatedAt           DateTime  @default(now()) @updatedAt @map("updated_at")
 
   organization            Organization             @relation(fields: [organizationId], references: [id])
+  province                Province?                @relation(fields: [provinceId], references: [id], onDelete: SetNull)
   notifications           Notification[]
   managerNotesAuthored    VolunteerProfile[]       @relation("ManagerNoteAuthor")
   formsCreated            Form[]                   @relation("FormCreatedBy")
@@ -59,6 +81,7 @@ model User {
 
   @@unique([organizationId, email])
   @@index([organizationId])
+  @@index([organizationId, role, provinceId])
   @@map("users")
 }
 
@@ -108,6 +131,7 @@ model Organization {
   dataUploads   DataUpload[]
   reportTasks   ReportTask[]
   sentMessages  SentMessage[]
+  volunteerGroups VolunteerGroup[]
 
   @@map("organizations")
 }
@@ -152,6 +176,7 @@ model AuditLog {
 model Volunteer {
   id             Int      @id @default(autoincrement())
   organizationId String   @map("organization_id")
+  provinceId     Int?     @map("province_id")
   name           String
   city           String
   gender         String
@@ -165,12 +190,15 @@ model Volunteer {
   educations   VolunteerEducation[]
   languages    VolunteerLanguage[]
   participants EventParticipant[]
+  groupMemberships VolunteerGroupMember[]
   organization Organization         @relation(fields: [organizationId], references: [id])
+  province     Province?            @relation(fields: [provinceId], references: [id], onDelete: SetNull)
 
   @@index([createdAt])
   @@index([city])
   @@index([active, createdAt])
   @@index([organizationId, createdAt])
+  @@index([organizationId, provinceId])
   @@index([organizationId, city])
   @@index([organizationId, gender])
   @@index([organizationId, age])
@@ -181,6 +209,7 @@ model Volunteer {
 model Event {
   id                 Int         @id @default(autoincrement())
   organizationId     String      @map("organization_id")
+  provinceId         Int?        @map("province_id")
   name               String
   date               DateTime    @db.Date
   target             Int         @default(0)
@@ -208,6 +237,7 @@ model Event {
   tasks            EventTask[]
   report           EventReport?
   organization     Organization           @relation(fields: [organizationId], references: [id])
+  province         Province?              @relation(fields: [provinceId], references: [id], onDelete: SetNull)
   createdBy        User?                  @relation("EventCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   registrationForm Form?                  @relation(fields: [registrationFormId], references: [id], onDelete: SetNull)
   groups           EventGroupAssignment[]
@@ -217,6 +247,7 @@ model Event {
   @@index([date])
   @@index([completed, date])
   @@index([organizationId, date])
+  @@index([organizationId, provinceId, date])
   @@index([organizationId, completed, date])
   @@index([organizationId, status, startsAt])
   @@map("events")
@@ -237,6 +268,37 @@ model EventGroup {
   @@unique([organizationId, name])
   @@index([organizationId, name])
   @@map("event_groups")
+}
+
+model VolunteerGroup {
+  id             String   @id @default(cuid())
+  organizationId String   @map("organization_id")
+  provinceId     Int?     @map("province_id")
+  name           String
+  color          String   @default("#00a99d")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @default(now()) @updatedAt @map("updated_at")
+
+  organization Organization           @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  province     Province?              @relation(fields: [provinceId], references: [id], onDelete: SetNull)
+  members      VolunteerGroupMember[]
+
+  @@unique([organizationId, provinceId, name])
+  @@index([organizationId, provinceId])
+  @@map("volunteer_groups")
+}
+
+model VolunteerGroupMember {
+  groupId     String   @map("group_id")
+  volunteerId Int      @map("volunteer_id")
+  addedAt     DateTime @default(now()) @map("added_at")
+
+  group     VolunteerGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  volunteer Volunteer      @relation(fields: [volunteerId], references: [id], onDelete: Cascade)
+
+  @@id([groupId, volunteerId])
+  @@index([volunteerId])
+  @@map("volunteer_group_members")
 }
 
 model EventGroupAssignment {
@@ -281,9 +343,11 @@ model EventTask {
 }
 
 model EventParticipant {
-  id          Int @id @default(autoincrement())
-  volunteerId Int @map("volunteer_id")
-  eventId     Int @map("event_id")
+  id               Int      @id @default(autoincrement())
+  volunteerId      Int      @map("volunteer_id")
+  eventId          Int      @map("event_id")
+  attended         Boolean?
+  attendanceHours  Decimal? @db.Decimal(5, 2) @map("attendance_hours")
 
   volunteer Volunteer @relation(fields: [volunteerId], references: [id], onDelete: Cascade)
   event     Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
@@ -317,6 +381,7 @@ model Notification {
 model Application {
   id             Int          @id @default(autoincrement())
   organizationId String       @map("organization_id")
+  provinceId     Int?         @map("province_id")
   name           String
   city           String
   gender         String
@@ -331,11 +396,13 @@ model Application {
   evaluationNote String?      @map("evaluation_note")
   createdAt      DateTime     @default(now()) @map("created_at")
   organization   Organization @relation(fields: [organizationId], references: [id])
+  province       Province?    @relation(fields: [provinceId], references: [id], onDelete: SetNull)
 
   @@index([createdAt])
   @@index([status, createdAt])
   @@index([city])
   @@index([organizationId, createdAt])
+  @@index([organizationId, provinceId])
   @@index([organizationId, status, createdAt])
   @@index([organizationId, city])
   @@map("applications")
@@ -510,6 +577,7 @@ model VolunteerLanguage {
 model DataUpload {
   id             Int       @id @default(autoincrement())
   organizationId String    @map("organization_id")
+  provinceId     Int?      @map("province_id")
   uploadedById   String?   @map("uploaded_by_id")
   fileName       String    @map("file_name")
   size           Int       @default(0)
@@ -522,8 +590,10 @@ model DataUpload {
   createdAt      DateTime  @default(now()) @map("created_at")
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  province     Province?    @relation(fields: [provinceId], references: [id], onDelete: SetNull)
 
   @@index([organizationId, status, createdAt])
+  @@index([organizationId, provinceId, status, createdAt])
   @@map("data_uploads")
 }
 
@@ -531,6 +601,7 @@ model DataUpload {
 model ReportTask {
   id             Int       @id @default(autoincrement())
   organizationId String    @map("organization_id")
+  provinceId     Int?      @map("province_id")
   title          String
   region         String?
   period         String?
@@ -544,8 +615,10 @@ model ReportTask {
   updatedAt      DateTime  @updatedAt @map("updated_at")
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  province     Province?    @relation(fields: [provinceId], references: [id], onDelete: SetNull)
 
   @@index([organizationId, status, dueDate])
+  @@index([organizationId, provinceId, status, dueDate])
   @@map("report_tasks")
 }
 
